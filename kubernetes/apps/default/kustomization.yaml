@@ -9,4 +9,5 @@ resources:
 - ./authentik/ks.yaml
 - ./echo/ks.yaml
 - ./homer/ks.yaml
+- ./mcp-memory-service/ks.yaml
 - ./qbittorrent/ks.yaml
