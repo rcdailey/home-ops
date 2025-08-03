@@ -6,6 +6,5 @@ namespace: default
 resources:
 - ../../../../components/common/repos/app-template
 - ./helmrelease.yaml
-- ./httproute.yaml
 - ./pvc.yaml
 - ./securitypolicy.yaml

@@ -41,7 +41,7 @@ spec:
     policy: sync
     sources: ["crd", "gateway-httproute"]
     txtPrefix: k8s.
-    txtOwnerId: default
+    txtOwnerId: cloudflare
     domainFilters: ["${SECRET_DOMAIN}"]
     serviceMonitor:
       enabled: true
