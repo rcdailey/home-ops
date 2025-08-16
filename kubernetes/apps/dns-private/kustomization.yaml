@@ -6,5 +6,8 @@ namespace: dns-private
 components:
 - ../../components/common
 resources:
+- ./secret/ks.yaml
 - ./external-dns/ks.yaml
 - ./dns-gateway/ks.yaml
+- ./adguard-home/ks.yaml
+- ./adguard-home-sync/ks.yaml
