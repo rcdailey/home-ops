@@ -7,4 +7,4 @@ components:
 resources:
 - ./helmrelease.yaml
 - ./pvc.yaml
-- ./secret.sops.yaml
+- ./externalsecret.yaml
