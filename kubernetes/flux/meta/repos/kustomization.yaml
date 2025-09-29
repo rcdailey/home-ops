@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
 - ./external-dns.yaml
 - ./external-secrets.yaml
-- ./node-feature-discovery.yaml
 - ./intel.yaml
+- ./node-feature-discovery.yaml
+- ./openebs.yaml
 - ./victoriametrics.yaml
