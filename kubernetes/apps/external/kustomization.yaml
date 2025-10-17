@@ -6,5 +6,4 @@ namespace: external
 components:
 - ../../components/common
 resources:
-- ./home-assistant/ks.yaml
 - ./opensprinkler/ks.yaml
