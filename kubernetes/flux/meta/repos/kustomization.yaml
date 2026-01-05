@@ -5,4 +5,5 @@ kind: Kustomization
 resources:
 - ./app-template.yaml
 - ./external-dns.yaml
+- ./garage-s3-operator.yaml
 - ./intel.yaml
