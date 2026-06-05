@@ -7,4 +7,5 @@ components:
 - ../../components/common
 resources:
 - ./operator/ks.yaml
+- ./ceph-csi-drivers/ks.yaml
 - ./cluster/ks.yaml
