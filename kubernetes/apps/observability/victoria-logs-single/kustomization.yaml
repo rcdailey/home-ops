@@ -3,26 +3,5 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-- ./ocirepository.yaml
-- ./helmrelease.yaml
+- ./vlsingle.yaml
 - ./httproute.yaml
-configMapGenerator:
-- name: victoria-logs-vector-config
-  options:
-    disableNameSuffixHash: true
-    annotations:
-      reloader.stakater.com/match: "true"
-  files:
-  - vector-sources.yaml=./vector/vector-sources.yaml
-  - vector-transforms.yaml=./vector/vector-transforms.yaml
-  - vector-sinks.yaml=./vector/vector-sinks.yaml
-- name: victoria-logs-vector-vrl
-  options:
-    disableNameSuffixHash: true
-    annotations:
-      reloader.stakater.com/match: "true"
-  files:
-  - parse-default.vrl=./vrl/parse-default.vrl
-  - parse-audit.vrl=./vrl/parse-audit.vrl
-  - parse-ceph.vrl=./vrl/parse-ceph.vrl
-  - parse-talos.vrl=./vrl/parse-talos.vrl

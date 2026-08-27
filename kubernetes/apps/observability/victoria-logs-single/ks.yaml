@@ -19,8 +19,8 @@ spec:
     - kind: Secret
       name: cluster-secrets
   healthChecks:
-  - apiVersion: helm.toolkit.fluxcd.io/v2
-    kind: HelmRelease
+  - apiVersion: apps/v1
+    kind: Deployment
     name: victoria-logs-single
     namespace: observability
   - apiVersion: v1
@@ -30,3 +30,5 @@ spec:
   dependsOn:
   - name: global-config
     namespace: flux-system
+  - name: victoria-metrics-k8s-stack
+    namespace: observability
