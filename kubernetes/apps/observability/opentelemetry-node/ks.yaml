@@ -21,3 +21,5 @@ spec:
   dependsOn:
   - name: opentelemetry-gateway
     namespace: observability
+  - name: pod-security
+    namespace: kube-system
