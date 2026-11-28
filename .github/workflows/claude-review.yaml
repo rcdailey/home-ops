@@ -5,7 +5,7 @@ name: Claude Review
 # Claude reviews Renovate PRs that change cluster configuration, plus any PR labeled
 # claude/review. Instructions: AGENTS.md and .claude/renovate-review.md from the base branch, so a
 # PR cannot change its own review. The model never merges; the gate step below owns auto-merge and
-# maintainer notification.
+# the claude/needs-review label.
 #
 # Manual test runs use the workflow and instructions from the dispatched branch against any open
 # PR, and only print what the merge gate would do:
@@ -188,14 +188,13 @@ jobs:
       run: jq -c '.[]' "$EXECUTION_FILE"
 
     # Merge gate: auto-merge only a high-confidence safe verdict on the exact reviewed commit, and
-    # never majors, high-risk, or held PRs. Everything else goes to the maintainer.
+    # never majors, high-risk, or held PRs. Everything else gets the claude/needs-review label.
     - name: Apply verdict
       id: verdict
       if: ${{ !cancelled() && steps.scope.outputs.gate == 'true' }}
       env:
         OUTPUT: ${{ steps.claude.outputs.structured_output || steps.scope.outputs.reused }}
         PATCH_ID: ${{ steps.scope.outputs.patch_id }}
-        OWNER: ${{ github.repository_owner }}
       run: |-
         # Manual runs only print the gate's actions
         gh() {
@@ -259,10 +258,8 @@ jobs:
           [[ "$state" == DIRTY ]] || result="$result, merge failed"
         fi
 
+        echo "needs review: $result"
         gh pr edit "$PR" --add-label claude/needs-review
-        # A mention, unlike a review request, cannot be triggered by team or CODEOWNERS rules, so
-        # notification filters can trust it
-        gh pr comment "$PR" --body "@${OWNER} needs review: ${result}; run ${RUN_URL}"
 
     # Check scope reads the JSON marker to decide whether a rebase can reuse this verdict
     - name: Record review
