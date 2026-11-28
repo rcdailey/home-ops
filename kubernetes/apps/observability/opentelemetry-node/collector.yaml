@@ -85,6 +85,10 @@ spec:
         storage: file_storage/node
         operators:
         - type: container
+        # Terminal color codes hide level tokens from matching and clutter stored text
+        - type: regex_replace
+          regex_name: ansi_control_sequences
+          field: body
       file_log/audit:
         include: ["/var/log/audit/kube/kube-apiserver.lo?"]
         start_at: end
@@ -184,8 +188,6 @@ spec:
         log_statements:
         - context: log
           statements:
-          # Terminal color codes hide level tokens from matching and clutter stored text
-          - replace_pattern(log.body, "\\x1b\\[[0-9;]*m", "") where IsString(log.body)
           - >-
             replace_pattern(log.body,
             "(?i)([?&](?:x-plex-token|token|api[_-]?key)=)[^&\\s\"]+",
