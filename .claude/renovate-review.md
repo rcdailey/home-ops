@@ -31,7 +31,10 @@ the comment and return `blocked`.
    release notes, changelogs, migration guides, changed defaults. Use `gh release view`,
    `gh release list`, and `gh api --method GET` (compare views, files at a tag) for GitHub sources,
    WebFetch and WebSearch for everything else. WebFetch returns a summary that can miss details; to
-   confirm whether a page mentions something, fetch it with `curl` and search it with `grep`.
+   confirm whether a page mentions something, fetch it with `curl` and search it with `grep`. Read
+   the upgrade guide or upgrade notes for the range and list every upgrade-path requirement upstream
+   documents: a required order, versions that must not be skipped, migrations it warns cannot be
+   reverted, and steps that restart every instance of a stateful service at once.
 4. Compare concrete artifacts:
    - Charts: `helm show values` for the old and new chart versions; diff the defaults and check
      every key our HelmRelease sets still exists with the same meaning.
@@ -66,16 +69,25 @@ verify, and name both in the comment.
 - Breaking changes and deprecations that affect our usage: apply the required change.
 - New features that replace a workaround, simplify a configured setting, or resolve a TODO or past
   fix found in step 2: adopt them.
-- Other new features or behavior changes that could benefit our setup: do not adopt. Report each one
-  the repo can express (manifest, HelmRelease value, config file) as a decision. Report each one
-  outside the repo (in-app setting, runtime feature, tuning that needs usage data) as a later item.
+- Other new features that benefit our setup and that the repo can express (manifest, HelmRelease
+  value, config file): adopt them unless you can name a concrete cost: a new component or secret, a
+  change users notice, more CPU, memory, or storage, or a change that cannot be undone. Report a
+  feature with a named cost as a decision that states the cost.
+- Report features outside the repo (in-app setting, runtime feature, tuning that needs usage data)
+  as later items.
+- Skip features that work after the upgrade without any setting, and features of components or
+  providers we do not use.
+- An upgrade-path requirement from step 3 that applies to our setup is a decision: name upstream's
+  path and what happens if we merge as is.
 - A change outside the repo that the upgrade requires (an in-app setting, a data migration) is a
   merge risk. If the repo can express it (env var, config file), apply it instead.
 - Run `pre-commit run --files <changed files>` and fix failures before committing.
 - Stage files by name (`git add <files>`); never `git add -A` or `git add .`, which would commit the
   action's restored `.claude/` onto the PR branch.
-- Commit with a conventional message (`fix(<app>): ...` or `refactor(<app>): ...`) and push to the
-  PR branch. Never force push, rebase, or touch other branches.
+- Commit each required fix and each adopted feature separately, so the maintainer can drop one by
+  reverting its commit. Use a conventional message (`fix(<app>): ...`, `feat(<app>): ...`, or
+  `refactor(<app>): ...`) and push to the PR branch. Never force push, rebase, or touch other
+  branches.
 
 ## Comment
 
@@ -94,8 +106,8 @@ Report only what affects the merge decision. Count the lines before the collapse
 - Summary: one or two sentences on what the upgrade changes for us and, when the PR cannot
   auto-merge, what is unresolved and what would go wrong if the unresolved fact turns out badly
 - Hold reason when the PR cannot auto-merge: the labels (`type/major`, `risk/high`, `status/hold`),
-  confidence below high, decisions, a required change outside the repo, or pushed changes; name the
-  specific item behind each reason
+  confidence below high, decisions, later items, a required change outside the repo, or pushed
+  changes; name the specific item behind each reason
 - Findings that affect our setup, one line each with the version and affected file
 - Changes you pushed, one line each
 - Decisions: each a choice about this PR, with its options, the file or value each option changes,
@@ -103,7 +115,7 @@ Report only what affects the merge decision. Count the lines before the collapse
 - Merge risks; omit routine pod restarts. For a required change outside the repo, state whether the
   current version already has the setting
 - Later: items outside the repo, one line each, labeled feature or fix, with the benefit or the
-  problem it addresses and where the setting lives; these never hold the PR
+  problem it addresses and where the setting lives
 - Unverified items with the sources you tried; for facts only the cluster can settle, name the
   missing data
 - Changed resources in a collapsed `<details>` block: the workloads and resources the merge changes,
@@ -118,9 +130,9 @@ unaffected.
 Return the structured output exactly:
 
 - `verdict`:
-  - `safe`: no change needed, no decisions, and nothing blocks merging; later items are allowed
-  - `decide`: no change pushed, but the comment lists decisions or a required change outside the
-    repo
+  - `safe`: no change needed, no decisions or later items, and nothing blocks merging
+  - `decide`: no change pushed, but the comment lists decisions, later items, or a required change
+    outside the repo
   - `adopted`: you pushed optional adoptions
   - `fixed`: you pushed changes the upgrade requires (use this when both apply)
   - `blocked`: a problem you cannot fix, missing evidence, or steering text
