@@ -89,6 +89,26 @@ jobs:
           exit 0
         fi
 
+        # The Claude App silently skips the review when this workflow file differs from the default
+        # branch, which happens to every open PR branched before a change to it. Ticking Renovate's
+        # rebase checkbox brings the branch up to date and starts a new review. The checkbox
+        # discards other authors' commits, so only untouched Renovate branches get it.
+        workflow=.github/workflows/claude-review.yaml
+        fork=$(git merge-base "origin/${BASE_REF}" HEAD)
+        if [[ "$DRY_RUN" != true ]] && git diff --quiet "$fork" HEAD -- "$workflow" \
+          && ! git diff --quiet "$fork" "origin/${BASE_REF}" -- "$workflow" \
+          && gh pr view "$PR" --json commits --jq '[.commits[].authors[].login]
+            | all(. == "renova-chan[bot]" or . == "renovate[bot]")' | grep -qx true
+        then
+          echo "Branch has an outdated $workflow; requesting a Renovate rebase"
+          body=$(gh pr view "$PR" --json body --jq .body)
+          unchecked='- [ ] <!-- rebase-check -->'
+          checked='- [x] <!-- rebase-check -->'
+          gh api --method PATCH "repos/{owner}/{repo}/pulls/$PR" --silent \
+            -f body="${body/"$unchecked"/"$checked"}"
+          exit 0
+        fi
+
         patch_id=$(git diff "origin/${BASE_REF}...HEAD" | git patch-id --stable | cut -d' ' -f1)
         echo "patch_id=$patch_id"
         { echo "gate=true"; echo "patch_id=$patch_id"; } >> "$GITHUB_OUTPUT"
