@@ -79,6 +79,19 @@ spec:
         - key: service.name
           action: upsert
           value: kubernetes-events
+      transform/events:
+        error_mode: ignore
+        log_statements:
+        - context: log
+          statements:
+          - >-
+            set(log.severity_number, SEVERITY_NUMBER_INFO) where
+            log.body["object"]["type"] == "Normal"
+          - >-
+            set(log.severity_number, SEVERITY_NUMBER_WARN) where
+            log.body["object"]["type"] == "Warning"
+          - set(log.severity_text, "INFO") where log.severity_number == SEVERITY_NUMBER_INFO
+          - set(log.severity_text, "WARN") where log.severity_number == SEVERITY_NUMBER_WARN
     exporters:
       otlp_grpc/gateway:
         endpoint: otel-gateway-collector.observability:4317
@@ -104,5 +117,5 @@ spec:
           exporters: [otlp_grpc/gateway]
         logs/events:
           receivers: [k8s_objects]
-          processors: [memory_limiter, resource/events, batch]
+          processors: [memory_limiter, resource/events, transform/events, batch]
           exporters: [otlp_grpc/gateway]
