@@ -132,5 +132,54 @@
       "resource": "just infisical add-secret*",
       "effect": "ask"
     }
-  ]
+  ],
+  "agents": {
+    // These rules load after the agent's global deny-by-default list, so they widen it. The agent
+    // reads untrusted PR and upstream text, so grant only commands that cannot mutate the cluster
+    // or print secrets. Usage guidance lives in .opencode/upgrade-analyst.md.
+    "upgrade-analyst": {
+      "permissions": [
+        { "action": "shell", "resource": "./scripts/hops.sh *", "effect": "allow" },
+        { "action": "shell", "resource": "./scripts/hops.sh debug *", "effect": "deny" },
+        { "action": "shell", "resource": "./scripts/hops.sh dns test *", "effect": "deny" },
+        { "action": "shell", "resource": "./scripts/hops.sh flux suspend *", "effect": "deny" },
+        { "action": "shell", "resource": "./scripts/hops.sh flux resume *", "effect": "deny" },
+        { "action": "shell", "resource": "./scripts/hops.sh validate *", "effect": "deny" },
+        { "action": "shell", "resource": "kubectl get *", "effect": "allow" },
+        { "action": "shell", "resource": "kubectl describe *", "effect": "allow" },
+        { "action": "shell", "resource": "kubectl logs *", "effect": "allow" },
+        { "action": "shell", "resource": "kubectl events *", "effect": "allow" },
+        { "action": "shell", "resource": "kubectl top *", "effect": "allow" },
+        { "action": "shell", "resource": "kubectl explain *", "effect": "allow" },
+        { "action": "shell", "resource": "kubectl api-resources *", "effect": "allow" },
+        { "action": "shell", "resource": "./scripts/hass.sh info *", "effect": "allow" },
+        {
+          "action": "shell",
+          "resource": "./scripts/hass.sh integration list *",
+          "effect": "allow"
+        },
+        { "action": "shell", "resource": "./scripts/hass.sh repairs list *", "effect": "allow" },
+        { "action": "shell", "resource": "./scripts/qui.py instances *", "effect": "allow" },
+        { "action": "shell", "resource": "./scripts/qui.py instance-info *", "effect": "allow" },
+        { "action": "shell", "resource": "./scripts/qui.py instance-prefs *", "effect": "allow" },
+        { "action": "shell", "resource": "./scripts/qui.py automations *", "effect": "allow" },
+        {
+          "action": "shell",
+          "resource": "./scripts/qui.py cross-seed-settings *",
+          "effect": "allow"
+        },
+        // The allows above would override matching top-level denies, so repeat those that can
+        // overlap. Any kubectl mention of secrets is denied, including ExternalSecret reads.
+        { "action": "shell", "resource": "kubectl *secret*", "effect": "deny" },
+        { "action": "shell", "resource": "*printenv*", "effect": "deny" },
+        { "action": "shell", "resource": "*--no-redact*", "effect": "deny" },
+        { "action": "shell", "resource": "*age.txt*", "effect": "deny" },
+        // The agent's global read allow overrides the top-level read denies the same way
+        { "action": "read", "resource": "*.local", "effect": "deny" },
+        { "action": "read", "resource": "*.local.*", "effect": "deny" },
+        { "action": "read", "resource": "age.txt", "effect": "deny" },
+        { "action": "read", "resource": "*/age.txt", "effect": "deny" }
+      ]
+    }
+  }
 }
