@@ -17,6 +17,13 @@
       minimumReleaseAge: "3 days",
     },
     {
+      // Each merge changes the Claude review workflow, so every open PR must rebase and be
+      // reviewed again before Claude can review it
+      description: "Update claude-code-action weekly",
+      matchPackageNames: ["anthropics/claude-code-action"],
+      schedule: ["* 5-8 * * 1"],
+    },
+    {
       // Generalized rule at the top so it can be overridden
       // kubectl excluded: it must group with kubelet (Kubernetes group) to prevent
       // version drift that broke kube-scheduler when Talos 1.13.2 shipped 1.36 schema.
