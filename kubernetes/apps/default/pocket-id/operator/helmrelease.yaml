@@ -34,6 +34,7 @@ spec:
         spec:
           labels:
             observability.home-ops/logs: "true"
+            observability.home-ops/log-format: json
           annotations:
             reloader.stakater.com/auto: "true"
           appUrl: https://auth.${SECRET_DOMAIN}
@@ -44,6 +45,8 @@ spec:
           metrics:
             enabled: true
           env:
+          - name: LOG_JSON
+            value: "true"
           - name: OTEL_TRACES_EXPORTER
             value: otlp
           - name: OTEL_EXPORTER_OTLP_ENDPOINT
