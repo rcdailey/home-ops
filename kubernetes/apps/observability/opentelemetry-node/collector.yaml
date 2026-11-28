@@ -195,52 +195,74 @@ spec:
           - >-
             merge_maps(log.attributes, log.cache, "insert") where
             resource.attributes["observability.home-ops/log-format"] == "json"
-          - set(log.severity_text, "DEBUG") where log.cache["level"] == "debug"
+          # The level token collects in log.cache["_severity"] from JSON fields (string, CLEF
+          # "@l", or Bunyan numbers), then from plain text, and maps to OTel severity at the end.
           - >-
-            set(log.severity_number, SEVERITY_NUMBER_DEBUG) where
-            log.cache["level"] == "debug"
-          - set(log.severity_text, "INFO") where log.cache["level"] == "info"
+            set(log.cache["_severity"], log.cache["level"]) where
+            IsString(log.cache["level"])
+          - set(log.cache["_severity"], log.cache["@l"]) where IsString(log.cache["@l"])
+          # CLEF omits "@l" for Information events
           - >-
-            set(log.severity_number, SEVERITY_NUMBER_INFO) where
-            log.cache["level"] == "info"
-          - >-
-            set(log.severity_text, "WARN") where
-            log.cache["level"] == "warn" or log.cache["level"] == "warning"
-          - >-
-            set(log.severity_number, SEVERITY_NUMBER_WARN) where
-            log.cache["level"] == "warn" or log.cache["level"] == "warning"
-          - set(log.severity_text, "ERROR") where log.cache["level"] == "error"
-          - >-
-            set(log.severity_number, SEVERITY_NUMBER_ERROR) where
-            log.cache["level"] == "error"
-          - >-
-            set(log.severity_text, "FATAL") where
-            log.cache["level"] == "fatal" or log.cache["level"] == "panic"
-          - >-
-            set(log.severity_number, SEVERITY_NUMBER_FATAL) where
-            log.cache["level"] == "fatal" or log.cache["level"] == "panic"
+            set(log.cache["_severity"], "info") where
+            log.cache["@mt"] != nil and log.cache["@l"] == nil
+          - set(log.cache["_severity"], "trace") where log.cache["level"] == 10
+          - set(log.cache["_severity"], "debug") where log.cache["level"] == 20
+          - set(log.cache["_severity"], "info") where log.cache["level"] == 30
+          - set(log.cache["_severity"], "warn") where log.cache["level"] == 40
+          - set(log.cache["_severity"], "error") where log.cache["level"] == 50
+          - set(log.cache["_severity"], "fatal") where log.cache["level"] == 60
           - set(log.body, log.cache["msg"]) where log.cache["msg"] != nil
           - >-
             set(log.body, log.cache["message"]) where
             log.cache["message"] != nil
+          - set(log.body, log.cache["@m"]) where log.cache["@m"] != nil
+          # Plain text: an uppercase level word, else a delimited level token in any case
+          # ([I], [info], ::DEBUG::, level=INFO), within the first 80 characters
           - >-
-            set(log.severity_text, "INFO") where
-            IsString(log.body) and IsMatch(log.body, "^\\[INFO\\]")
+            merge_maps(log.cache, ExtractPatterns(log.body,
+            "^.{0,80}?\\b(?P<_severity>TRACE|DEBUG|INFO|INF|WARN|WARNING|WRN|ERROR|ERR|FATAL)\\b"),
+            "upsert") where log.cache["_severity"] == nil and IsString(log.body) and
+            resource.attributes["observability.home-ops/log-format"] != "json"
+          - >-
+            merge_maps(log.cache, ExtractPatterns(log.body,
+            "(?i)^.{0,80}?(?:\\[|::|level=)(?P<_severity>[a-z]{1,8})(?:\\]|::|\\s)"),
+            "upsert") where log.cache["_severity"] == nil and IsString(log.body) and
+            resource.attributes["observability.home-ops/log-format"] != "json"
+          - >-
+            set(log.cache["_severity"], ToLowerCase(log.cache["_severity"])) where
+            IsString(log.cache["_severity"])
+          - >-
+            set(log.severity_number, SEVERITY_NUMBER_TRACE) where
+            IsMatch(log.cache["_severity"], "^(t|trc|trace|verbose)$")
+          - >-
+            set(log.severity_number, SEVERITY_NUMBER_DEBUG) where
+            IsMatch(log.cache["_severity"], "^(d|dbg|debug)$")
           - >-
             set(log.severity_number, SEVERITY_NUMBER_INFO) where
-            IsString(log.body) and IsMatch(log.body, "^\\[INFO\\]")
-          - >-
-            set(log.severity_text, "WARN") where
-            IsString(log.body) and IsMatch(log.body, "^\\[WARNING\\]")
+            IsMatch(log.cache["_severity"], "^(i|inf|info|information|notice|log)$")
           - >-
             set(log.severity_number, SEVERITY_NUMBER_WARN) where
-            IsString(log.body) and IsMatch(log.body, "^\\[WARNING\\]")
-          - >-
-            set(log.severity_text, "ERROR") where
-            IsString(log.body) and IsMatch(log.body, "^\\[ERROR\\]")
+            IsMatch(log.cache["_severity"], "^(w|wrn|warn|warning)$")
           - >-
             set(log.severity_number, SEVERITY_NUMBER_ERROR) where
-            IsString(log.body) and IsMatch(log.body, "^\\[ERROR\\]")
+            IsMatch(log.cache["_severity"], "^(e|err|erro|error)$")
+          - >-
+            set(log.severity_number, SEVERITY_NUMBER_FATAL) where
+            IsMatch(log.cache["_severity"], "^(f|ftl|fatal|panic|crit|critical)$")
+          - >-
+            set(log.severity_text, "TRACE") where
+            log.severity_number == SEVERITY_NUMBER_TRACE
+          - >-
+            set(log.severity_text, "DEBUG") where
+            log.severity_number == SEVERITY_NUMBER_DEBUG
+          - set(log.severity_text, "INFO") where log.severity_number == SEVERITY_NUMBER_INFO
+          - set(log.severity_text, "WARN") where log.severity_number == SEVERITY_NUMBER_WARN
+          - >-
+            set(log.severity_text, "ERROR") where
+            log.severity_number == SEVERITY_NUMBER_ERROR
+          - >-
+            set(log.severity_text, "FATAL") where
+            log.severity_number == SEVERITY_NUMBER_FATAL
       resource/node:
         attributes:
         - key: host.name
