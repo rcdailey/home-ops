@@ -14,6 +14,7 @@ spec:
     defaultPodOptions:
       labels:
         observability.home-ops/logs: "true"
+        observability.home-ops/log-format: json
 
     controllers:
       radarr-4k:
@@ -40,6 +41,7 @@ spec:
               RADARR__APP__THEME: dark
               RADARR__AUTH__METHOD: External
               RADARR__AUTH__REQUIRED: DisabledForLocalAddresses
+              RADARR__LOG__CONSOLEFORMAT: Clef
               RADARR__LOG__DBENABLED: "False"
               RADARR__LOG__LEVEL: info
               RADARR__SERVER__PORT: &port 7878
