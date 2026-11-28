@@ -2,7 +2,7 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 name: Claude Review
 
-# Claude reviews Renovate PRs that change cluster configuration, plus any PR labeled
+# Claude reviews Renovate PRs that Renovate does not auto-merge, plus any PR labeled
 # claude/review. Instructions: AGENTS.md and .claude/renovate-review.md from the base branch, so a
 # PR cannot change its own review. The model never merges; the gate step below owns auto-merge and
 # the claude/needs-review label.
@@ -82,9 +82,10 @@ jobs:
           echo "PR $PR is $STATE; skipping review"
           exit 0
         fi
+        # Renovate owns the lifecycle of PRs it auto-merges, so reviewing them changes nothing
         if [[ "$ACTION" != labeled && "$DRY_RUN" != true ]] \
-          && ! git diff --name-only "origin/${BASE_REF}...HEAD" | grep -qE '^(kubernetes|talos)/'; then
-          echo "No cluster configuration changes; skipping review"
+          && gh pr view "$PR" --json body --jq .body | grep -qF '**Automerge**: Enabled'; then
+          echo "Renovate auto-merges this PR; skipping review"
           exit 0
         fi
 
