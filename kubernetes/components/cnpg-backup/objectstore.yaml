@@ -23,4 +23,4 @@ spec:
       compression: gzip
       maxParallel: 1
     data:
-      compression: gzip
+      compression: zstd
