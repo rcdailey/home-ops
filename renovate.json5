@@ -19,8 +19,12 @@
     "github>rcdailey/home-ops//.renovate/customManagers.json5",
     "github>rcdailey/home-ops//.renovate/versioning.json5",
   ],
-  // Runs after the 03:00-05:00 Talos upgrade window so automerged restarts never overlap drains
-  schedule: ["* 5-8 * * *"],
+  // Runs after the 03:00-05:00 Talos upgrade window so automerged restarts never overlap drains.
+  // One hour with hourly Renovate runs means one run a day, so each PR gets at most one push and
+  // one Claude review a day; a failed 05:xx run skips that day.
+  schedule: ["* 5 * * *"],
+  // Renovate updates open PRs outside the schedule by default; this keeps them inside it
+  updateNotScheduled: false,
   dependencyDashboard: {
     title: "Renovate Dashboard 🤖",
   },
