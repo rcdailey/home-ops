@@ -21,7 +21,7 @@
       // reviewed again before Claude can review it
       description: "Update claude-code-action weekly",
       matchPackageNames: ["anthropics/claude-code-action"],
-      schedule: ["* 5-8 * * 1"],
+      schedule: ["* 5 * * 1"],
     },
     {
       // Generalized rule at the top so it can be overridden
