@@ -70,9 +70,10 @@ jobs:
         fetch-depth: 0
         persist-credentials: false
 
-    # A Renovate rebase that leaves the PR's own patch unchanged reuses a prior safe, high-confidence
-    # verdict instead of a new review; the merge gate still runs against the new head. The Record
-    # review step stores each verdict with the patch it reviewed.
+    # A Renovate rebase that leaves the PR's own patch unchanged reuses the prior verdict instead of a
+    # new review; the merge gate still runs against the new head, so only a safe, high-confidence
+    # verdict can merge. A run without a verdict is reviewed again. The Record review step stores
+    # each verdict with the patch it reviewed.
     - name: Check scope
       id: scope
       env:
@@ -121,9 +122,9 @@ jobs:
         fi
         echo "prior=${prior:-none}"
         if [[ -n "$prior" ]] && jq -e --arg p "$patch_id" \
-          '.patch_id == $p and .verdict == "safe" and .confidence == "high"' <<< "$prior" >/dev/null
+          '.patch_id == $p and .verdict != "none"' <<< "$prior" >/dev/null
         then
-          echo "Patch unchanged since a safe, high-confidence review; reusing the verdict"
+          echo "Patch unchanged since the last review; reusing the verdict"
           jq -c --arg sha "$HEAD_SHA" '{verdict, confidence, reviewed_sha: $sha}' <<< "$prior" \
             | sed 's/^/reused=/' >> "$GITHUB_OUTPUT"
         else
@@ -243,8 +244,7 @@ jobs:
           echo "record<<EOF_RECORD"
           echo "<!-- claude-review $marker -->"
           echo "Claude review of patch \`$PATCH_ID\`: verdict ${verdict:-none}," \
-            "confidence ${confidence:-none}. Rebases that keep this patch reuse a safe," \
-            "high-confidence verdict."
+            "confidence ${confidence:-none}. Rebases that keep this patch reuse this verdict."
           echo "EOF_RECORD"
         } >> "$GITHUB_OUTPUT"
 
