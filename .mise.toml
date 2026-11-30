@@ -38,7 +38,7 @@ markdownlint-cli2 = "latest"
 node = "26"
 "github:mitsuhiko/minijinja" = "latest"
 "npm:renovate" = {
-    version = "44.260.0",
+    version = "44.262.2",
     trust_policy_excludes = [
       "@yarnpkg/libzip@3.2.2",
       "fastq@1.20",
