@@ -57,7 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # renovate: datasource=github-releases depName=FairwindsOps/pluto
-      PLUTO_VERSION: v5.24.5
+      PLUTO_VERSION: v5.24.6
     steps:
     - name: Checkout
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
