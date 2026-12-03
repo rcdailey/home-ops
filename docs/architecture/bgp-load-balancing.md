@@ -42,6 +42,7 @@ flowchart TB
 
     subgraph VIPs["Virtual IPs"]
         direction TB
+        API[Kubernetes API<br/>192.168.50.70]
         DNS[DNS Gateway<br/>192.168.50.71]
         INT[Internal Gateway<br/>192.168.50.72]
         EXT[External Gateway<br/>192.168.50.73]
@@ -214,6 +215,11 @@ cluster-wide setting that applies to all LoadBalancer services.
 With BGP, `externalTrafficPolicy: Local` restricts traffic delivery to nodes that host the backing
 pod. Cilium withdraws VIP advertisements from nodes without local pods, so the UDMP only routes
 traffic to nodes that can serve it directly. No cross-node forwarding means no SNAT.
+
+The Kubernetes API (`kube-api` Service, the Talos cluster endpoint) relies on this: a node whose
+kube-apiserver is not ready withdraws the route, so clients reach the other API servers during
+upgrades. It replaced a Talos Layer2 VIP, which stays on its node while that node's kube-apiserver
+restarts.
 
 This was previously set to `Cluster` as a workaround for [Cilium L2 issue #27800][cilium-27800],
 which is specific to L2 announcements and doesn't apply to BGP.

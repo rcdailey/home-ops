@@ -1,6 +1,6 @@
 ---
 clusterName: home-ops
-clusterEndpoint: https://192.168.1.70:6443
+clusterEndpoint: https://192.168.50.70:6443
 # renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
 kubernetesVersion: v1.37.3
 # renovate: datasource=docker depName=ghcr.io/siderolabs/talos

@@ -19,8 +19,8 @@ minutes so an external service detects a monitoring or cluster outage.
 - Cilium LoadBalancer subnet: `192.168.50.0/24`
 - AT&T BGW320-505 gateway in IP passthrough mode
 - UniFi gateway: `192.168.1.1`
-- Kubernetes API: `192.168.1.70`
-- Infrastructure LoadBalancers: `192.168.50.71-99`
+- Kubernetes API: `192.168.50.70` (Cilium LoadBalancer)
+- Infrastructure LoadBalancers: `192.168.50.70-99`
 - Application LoadBalancers: `192.168.50.100+`
 
 ## Nodes

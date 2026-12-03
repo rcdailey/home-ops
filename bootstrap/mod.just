@@ -10,7 +10,7 @@ default:
     @just --list bootstrap
 
 [doc('Full Talos cluster bootstrap (fresh install)')]
-talos: talos-apply kubeconfig
+talos: talos-apply kubeconfig kubeconfig-node
     @just log info "Talos cluster bootstrap complete"
 
 [doc('Apply Talos config to all nodes and bootstrap etcd')]
@@ -24,6 +24,16 @@ kubeconfig:
     set -euo pipefail
     controller=$(yq '[.nodes[] | select(.role == "control-plane")][0].ip' "{{topf_file}}")
     talosctl kubeconfig -n "$controller" -f --force-context-name home-ops "{{parent_directory(source_directory())}}"
+
+# The cluster endpoint is a Cilium LoadBalancer IP, which exists only after Flux deploys Cilium.
+[doc('Point kubeconfig at the first controller until the cluster endpoint is reachable')]
+[private]
+kubeconfig-node:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cluster=$(yq '.clusterName' "{{topf_file}}")
+    controller=$(yq '[.nodes[] | select(.role == "control-plane")][0].ip' "{{topf_file}}")
+    kubectl config set-cluster "$cluster" --server "https://${controller}:6443"
 
 [doc('Full apps bootstrap sequence')]
 apps: wait namespaces resources crds helm-releases flux-instance

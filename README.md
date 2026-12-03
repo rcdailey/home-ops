@@ -87,6 +87,12 @@ Bootstrap a new cluster from scratch:
    just bootstrap apps
    ```
 
+1. After Flux deploys Cilium, switch kubeconfig to the cluster endpoint:
+
+   ```bash
+   just bootstrap kubeconfig
+   ```
+
 Bootstrap restores the cluster's declared state, but it does not restore application volumes or
 PostgreSQL contents. See the [backup architecture][backup-architecture] and
 [CNPG recovery runbook][cnpg-recovery] before recovering data.

@@ -1,6 +1,0 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/siderolabs/talos/refs/heads/main/pkg/machinery/config/schemas/config.schema.json
----
-apiVersion: v1alpha1
-kind: Layer2VIPConfig
-name: 192.168.1.70
-link: bond0
