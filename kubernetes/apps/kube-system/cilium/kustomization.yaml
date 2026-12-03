@@ -7,3 +7,4 @@ resources:
 - helmrelease.yaml
 - networks.yaml
 - bgp.yaml
+- kube-api.yaml

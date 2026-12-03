@@ -1,0 +1,20 @@
+---
+# yaml-language-server: $schema=https://kubernetesjsonschema.dev/v1.14.0/service-v1.json
+# Cluster endpoint (talos/topf.yaml). With the Local policy, only nodes whose kube-apiserver is
+# ready advertise the address, so clients fail over while one restarts. A Talos Layer2 VIP stays
+# on its node through an in-place kube-apiserver restart.
+apiVersion: v1
+kind: Service
+metadata:
+  name: kube-api
+  annotations:
+    lbipam.cilium.io/ips: 192.168.50.70
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  selector:
+    k8s-app: kube-apiserver
+  ports:
+  - name: https
+    port: 6443
+    targetPort: 6443

@@ -114,13 +114,15 @@ type: RBAC
 apiVersion: v1alpha1
 kind: KubeServiceAccountConfig
 issuer:
+  # The issuer only identifies tokens; it is the retired API address because changing it would
+  # invalidate every service account token issued before the change.
   issuerURL: https://192.168.1.70:6443
 ---
 apiVersion: v1alpha1
 kind: KubeAPIServerConfig
 certExtraSANs:
   - 127.0.0.1
-  - 192.168.1.70
+  - 192.168.50.70
 extraArgs:
   enable-aggregator-routing: "true"
   feature-gates: HPAScaleToZero=true,MutatingAdmissionPolicy=true
