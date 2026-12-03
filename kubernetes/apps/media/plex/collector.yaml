@@ -35,11 +35,9 @@ spec:
   config:
     receivers:
       file_log/plex:
-        # Other Plex log files are XML reports or scanner noise; Scanner Analysis feeds
-        # PlexMediaAnalysisFailures.
+        # Other Plex log files are XML reports or scanner noise.
         include:
         - /config/Library/Application Support/Plex Media Server/Logs/Plex Media Server.log
-        - /config/Library/Application Support/Plex Media Server/Logs/Plex Media Scanner Analysis.log
         start_at: beginning
         include_file_name: false
         include_file_path: true
