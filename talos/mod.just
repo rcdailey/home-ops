@@ -31,9 +31,16 @@ apply:
 apply-node node:
     @just talos topf apply --nodes-filter '^{{node}}$'
 
-[doc('Preview config changes on all nodes (exits non-zero when changes exist)')]
+[doc('Preview config changes on all nodes')]
 diff:
-    @just talos topf apply --dry-run
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just ensure-login
+    cd "{{talos_dir}}"
+    # topf exits 2 when changes exist. infisical turns any non-zero exit into a failure with
+    # exit code 1, so code 2 is treated as success inside the infisical process.
+    infisical run --silent --env=prod --path=/bootstrap -- \
+        bash -c 'topf apply --dry-run || (($? == 2))'
 
 [doc('Show stage, readiness, and Talos version of every node')]
 nodes:
