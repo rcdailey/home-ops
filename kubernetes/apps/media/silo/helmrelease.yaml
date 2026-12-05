@@ -36,7 +36,7 @@ spec:
           app:
             image:
               repository: ghcr.io/silo-server/silo-server
-              tag: build-3273@sha256:08c098de6127db5b9ce3f74593e4358498443fb30cbd41267f459ee33b7b41c7
+              tag: build-3313@sha256:749014be1494e127eab2f4d76291cadc744257f53e9f1c4b674c002c23b0749a
             # The image's s6 init requires root; running the binary directly skips it and the
             # bundled PostgreSQL and Redis, which DATABASE_URL and REDIS_URL replace.
             command: ["silo"]
