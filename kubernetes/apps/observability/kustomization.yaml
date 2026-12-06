@@ -21,5 +21,6 @@ resources:
 - ./silence-operator/ks.yaml
 - ./vmrules
 - ./blackbox-exporter/ks.yaml
+- ./nfs-check/ks.yaml
 - ./prometheus-adapter/ks.yaml
 - ./unpoller/ks.yaml

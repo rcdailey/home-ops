@@ -180,6 +180,43 @@ spec:
       annotations:
         summary: NFS server probe failed, storage is unavailable
 
+    # A node's NFS client has stopped completing requests while Nezuko still answers. The second
+    # branch covers a check pod that has not completed its first check since it started.
+    - alert: NfsClientStalled
+      expr: |
+        (
+          time() - max by (k8s_node_name) (nfs_check_last_success_timestamp_seconds) > 300
+          or (
+            max by (k8s_node_name) (nfs_check_transport_sends_total)
+              unless on (k8s_node_name) nfs_check_last_success_timestamp_seconds
+          )
+        )
+          and on () (max(probe_success{service_instance_id="192.168.1.58:2049"}) == 1)
+          unless on () (max(max_over_time(nfs_drain_requested[2m])) > 0)
+      for: 2m
+      labels:
+        severity: critical
+      annotations:
+        summary: "NFS client on {{ $labels.k8s_node_name }} has stopped completing requests"
+        description: >-
+          Node {{ $labels.k8s_node_name }} has had no successful NFS check for at least 5 minutes
+          while Nezuko's NFS port answers. Before any reboot (it destroys the evidence), run
+          ./scripts/hops.sh node nfs {{ $labels.k8s_node_name }}; then see
+          docs/investigations/2026-12-05-lucy-nfs-client-stall.md.
+
+    - alert: NfsCheckMissing
+      expr: |
+        max by (k8s_node_name) (otel_k8s_node_condition{condition="Ready"}) == 1
+          unless on (k8s_node_name) max by (k8s_node_name) (nfs_check_transport_sends_total)
+      for: 10m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Node {{ $labels.k8s_node_name }} sends no NFS check data"
+        description: >-
+          The nfs-check pod on this node is missing, cannot export, or is frozen. A frozen pod can
+          also mean a stalled NFS client; check NfsClientStalled and the pod's state.
+
     # The unraid-state script on Nezuko writes every 15 seconds; ScrapeTargetDown covers the
     # exporter, so a missing series alerts only while the exporter itself is up.
     - alert: UnraidStateStale
