@@ -80,6 +80,10 @@ the interface documented by that workload:
   OTLP before forwarding them to the Gateway.
 - Static jobs cover endpoints that do not have monitor resources, including node_exporter on Nezuko
   (Unraid). See the [Unraid telemetry runbook][unraid-telemetry].
+- The `nfs-check` DaemonSet pushes OTLP metrics from every node: the time of its last successful NFS
+  free-space request to Nezuko and the node's NFS transport counters. It uses the node's shared NFS
+  client, so it stalls with the apps on that node; `NfsClientStalled` alerts on the age of the last
+  success.
 
 Each metric family has one acquisition path, per the Telemetry rules in `AGENTS.md`. A workload uses
 both paths only when the families differ, such as SDK request metrics and unique product metrics
