@@ -7,6 +7,26 @@ metadata:
   namespace: network
 spec:
   telemetry:
+    # Per-app request and 5xx counts for the AppHttpErrors alert. Matches limit which stats Envoy
+    # generates; the membership and warming stats are ones Envoy Gateway advises keeping. The regex
+    # uses [.] because Envoy Gateway escapes backslashes when rendering the bootstrap.
+    metrics:
+      sinks:
+      - type: OpenTelemetry
+        openTelemetry:
+          backendRefs:
+          - name: otel-gateway-collector
+            namespace: observability
+            port: 4317
+          # The sink sends no pod identity, so replicas' counters would share one series. Kubernetes
+          # expands $(ENVOY_POD_NAME) in the bootstrap argument; Envoy Gateway sets that variable.
+          resourceAttributes:
+            k8s.pod.name: $(ENVOY_POD_NAME)
+      matches:
+      - type: RegularExpression
+        value: ^cluster[.].+[.](upstream_rq_(total|5xx)|membership_(total|healthy|degraded))$
+      - type: Exact
+        value: cluster_manager.warming_clusters
     tracing:
       provider:
         type: OpenTelemetry
