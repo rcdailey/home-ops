@@ -11,6 +11,7 @@ from hops._click import HelpfulGroup
 from hops.core.format import kv, section, table
 from hops.core.nodes import get_all, resolve_ip
 from hops.core.runner import kubectl_json, run, run_json
+from hops.node_nfs import show_nfs
 from hops.node_upgrades import show_upgrades
 
 _ISSUE_TERMS = (
@@ -138,6 +139,20 @@ def etcd(node: str) -> None:
         click.echo("(none)")
     if failed:
         raise SystemExit(1)
+
+
+@cli.command()
+@click.argument("node")
+def nfs(node: str) -> None:
+    """Capture NFS client transports, counters, and stuck tasks before a reboot loses them."""
+    target = next(
+        (item for item in get_all() if item.name == node or item.ip == node),
+        None,
+    )
+    if target is None:
+        click.echo(f"error: node {node!r} not found", err=True)
+        raise SystemExit(1)
+    show_nfs(target.name, target.ip)
 
 
 def _issue_lines(output: str, limit: int = 8) -> list[str]:
