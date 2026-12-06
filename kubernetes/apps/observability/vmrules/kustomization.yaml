@@ -9,6 +9,7 @@ labels:
 resources:
 - ./certificate-alerts.yaml
 - ./cluster-health.yaml
+- ./http-alerts.yaml
 - ./kubernetes-alerts.yaml
 - ./observability-alerts.yaml
 - ./telemetry-storage-alerts.yaml

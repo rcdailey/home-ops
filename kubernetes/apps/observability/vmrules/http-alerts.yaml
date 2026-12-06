@@ -1,0 +1,40 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/operator.victoriametrics.com/vmrule_v1beta1.json
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: http-alerts
+spec:
+  groups:
+  - name: http
+    interval: 1m
+    rules:
+    # Envoy names each route's upstream cluster httproute/<namespace>/<name>/rule/<n>. Envoy
+    # creates the 5xx counter on a route's first 5xx response, so routes without one never match.
+    - alert: AppHttpErrors
+      expr: |
+        label_replace(
+          label_replace(
+            sum by (envoy_cluster_name) (
+              increase(cluster_upstream_rq_5xx{envoy_cluster_name=~"httproute/.+"}[10m])
+            )
+              / sum by (envoy_cluster_name) (
+                increase(cluster_upstream_rq_total{envoy_cluster_name=~"httproute/.+"}[10m])
+              ) > 0.05
+            and sum by (envoy_cluster_name) (
+              increase(cluster_upstream_rq_total{envoy_cluster_name=~"httproute/.+"}[10m])
+            ) >= 20,
+            "namespace", "$1", "envoy_cluster_name", "httproute/([^/]+)/.*"
+          ),
+          "app", "$1", "envoy_cluster_name", "httproute/[^/]+/([^/]+)/.*"
+        )
+      labels:
+        severity: warning
+      annotations:
+        summary: >-
+          {{ $labels.namespace }}/{{ $labels.app }} is returning HTTP 5xx
+          ({{ $value | humanizePercentage }} of requests)
+        description: >-
+          More than 5% of requests to this app over the last 10 minutes got a 5xx response
+          (at least 20 requests). Responses Envoy generates because the app is down or too slow
+          (503, 504) are included. Check the app's pods and logs in that namespace first.

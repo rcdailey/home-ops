@@ -80,6 +80,11 @@ the interface documented by that workload:
   OTLP before forwarding them to the Gateway.
 - Static jobs cover endpoints that do not have monitor resources, including node_exporter on Nezuko
   (Unraid). See the [Unraid telemetry runbook][unraid-telemetry].
+- The Envoy proxies push per-app request totals and 5xx counts to the Gateway through Envoy's
+  OpenTelemetry stats sink. A stats matcher in the `EnvoyProxy` resource limits Envoy to those
+  counters plus the membership stats Envoy Gateway advises keeping. The sink sends no pod identity
+  of its own, so the `EnvoyProxy` sets `k8s.pod.name` from the proxy pod's environment; without it,
+  the replicas' counters share one series. `AppHttpErrors` alerts on these counters.
 - The `nfs-check` DaemonSet pushes OTLP metrics from every node: the time of its last successful NFS
   free-space request to Nezuko and the node's NFS transport counters. It uses the node's shared NFS
   client, so it stalls with the apps on that node; `NfsClientStalled` alerts on the age of the last
