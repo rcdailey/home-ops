@@ -35,7 +35,7 @@ spec:
           app:
             image:
               repository: docker.io/library/python
-              tag: 3.15.0-alpine
+              tag: 3.15.2-alpine
             command: [python, -u, /scripts/check.py]
             env:
               K8S_NODE_NAME:
