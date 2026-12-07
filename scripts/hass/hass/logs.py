@@ -10,8 +10,11 @@ import click
 from hass._client import get_client
 
 _SEVERITY = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+# HA prefixes each record with a local timestamp; newer releases append the UTC offset
+# (`2026-12-06 13:48:48.571-06:00`), older ones do not.
 _LOG_LINE = re.compile(
-    r"^(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})\.\d+\s+(DEBUG|INFO|WARNING|ERROR|CRITICAL)\s+"
+    r"^(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?\s+"
+    r"(DEBUG|INFO|WARNING|ERROR|CRITICAL)\s+"
 )
 
 

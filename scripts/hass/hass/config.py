@@ -11,34 +11,28 @@ from hass._errors import HassError, die
 
 @click.group()
 def cli() -> None:
-    """Get automation or script configuration (as JSON).
+    """Get automation, script, or scene configuration (as JSON).
 
     Use `hass edit pull`/`push` to change a config; this is read-only.
     """
 
 
-def _show(kind: str, ref: str) -> None:
-    config = tg.Target(kind, ref).fetch()
-    if config is None:
-        raise HassError(f"no such {kind} {ref}")
-    print_json(config)
+def _register(kind: str) -> None:
+    """Register a read-only `config <kind>` command for a storage-mode config."""
+    target_cls = tg.STORED_CONFIGS[kind]
+
+    @cli.command(kind, help=f"Fetch {kind} config by entity_id or storage id.")
+    @click.argument("identifier")
+    def show(identifier: str) -> None:
+        try:
+            target = target_cls.resolve(identifier)
+            config = target.fetch()
+            if config is None:
+                raise HassError(f"no such {target.label}")
+        except HassError as exc:
+            die(str(exc))
+        print_json(config)
 
 
-@cli.command("automation")
-@click.argument("identifier")
-def automation_cmd(identifier: str) -> None:
-    """Fetch automation config by entity_id or UUID."""
-    try:
-        _show("automation", tg.resolve_automation_id(identifier))
-    except HassError as exc:
-        die(str(exc))
-
-
-@cli.command("script")
-@click.argument("identifier")
-def script_cmd(identifier: str) -> None:
-    """Fetch script config by entity_id or slug."""
-    try:
-        _show("script", tg.resolve_script_slug(identifier))
-    except HassError as exc:
-        die(str(exc))
+for _kind in tg.STORED_CONFIGS:
+    _register(_kind)

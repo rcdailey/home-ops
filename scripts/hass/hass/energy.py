@@ -14,7 +14,10 @@ from hass._errors import die
 @click.option("--json", "as_json", is_flag=True, help="Raw JSON output")
 @click.pass_context
 def cli(ctx: click.Context, as_json: bool) -> None:
-    """Show or modify the Energy dashboard configuration."""
+    """Show or modify the Energy dashboard configuration.
+
+    For edits beyond device consumption entries, use `hass edit pull energy`.
+    """
     if ctx.invoked_subcommand is None:
         ctx.invoke(get_cmd, as_json=as_json)
 
@@ -100,7 +103,9 @@ def validate_cmd() -> None:
 
     async def handler(send):
         msg = await send({"type": "energy/validate"})
-        result.update(msg.get("result", {}))
+        if not msg.get("success"):
+            die(f"Error: {ws_error(msg)}")
+        result.update(msg["result"])
 
     run_ws(handler)
 

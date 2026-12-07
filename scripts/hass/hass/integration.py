@@ -40,6 +40,27 @@ async def _entries(send) -> list[dict]:
     return msg["result"]
 
 
+def entry_counts(entries: list[dict]) -> dict[str, int]:
+    """Count entries by state, keeping ignored and user-disabled ones separate.
+
+    HA reports both as ``not_loaded``, which would otherwise read as dozens of
+    failed integrations.
+    """
+    counts: Counter[str] = Counter()
+    for e in entries:
+        if e.get("source") == "ignore":
+            counts["ignored"] += 1
+        elif e.get("disabled_by"):
+            counts["disabled"] += 1
+        else:
+            counts[e.get("state", "?")] += 1
+    return dict(sorted(counts.items()))
+
+
+def entry_summary(entries: list[dict]) -> str:
+    return " ".join(f"{k}={v}" for k, v in entry_counts(entries).items())
+
+
 def _entry_line(entry: dict, devs: int, ents: int) -> str:
     parts = [f"{entry['domain']}: {entry.get('title') or '(untitled)'}"]
     state = entry.get("state", "?")
@@ -100,10 +121,7 @@ def list_cmd(
             click.echo(json.dumps(shown, indent=2))
             return
 
-        states = Counter(e.get("state", "?") for e in entries)
-        ignored = sum(1 for e in entries if e.get("source") == "ignore")
-        summary = " ".join(f"{k}={v}" for k, v in sorted(states.items()))
-        click.echo(f"{len(entries)} config entries: {summary} ignored={ignored}")
+        click.echo(f"{len(entries)} config entries: {entry_summary(entries)}")
 
         def line(entry: dict) -> str:
             eid = entry["entry_id"]

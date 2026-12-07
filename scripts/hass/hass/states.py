@@ -19,6 +19,7 @@ def cli(targets: tuple[str, ...], limit: int | None, no_limit: bool) -> None:
     """List entities. No args: domain summary. One domain: list. Entity IDs: details.
 
     A single glob pattern (e.g. 'sensor.*temp*') lists matching entities like a domain.
+    Entity details are always a JSON list, one object per requested entity.
     """
     with get_client() as client:
         pattern = (
@@ -34,9 +35,9 @@ def cli(targets: tuple[str, ...], limit: int | None, no_limit: bool) -> None:
                 try:
                     state = client.get_state(entity_id=t)
                 except EndpointNotFoundError:
-                    die(f"Entity not found: {t}")
+                    die(f"Entity not found: {t} (search with a glob like '*{t}*')")
                 results.append(state.model_dump())
-            print_json(results[0] if len(results) == 1 else results)
+            print_json(results)
             return
 
         if len(targets) > 1:

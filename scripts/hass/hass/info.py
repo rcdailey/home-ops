@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import json
-from collections import Counter
 
 import click
 
 from hass._client import run_ws, ws_error
 from hass._errors import die
+from hass.integration import entry_counts
 
 
 @click.command()
@@ -17,26 +17,22 @@ def cli(as_json: bool) -> None:
     """Show instance version, core config, and inventory counts."""
 
     async def handler(send):
-        msg = await send({"type": "get_config"})
-        if not msg.get("success"):
-            die(f"Error: {ws_error(msg)}")
-        config = msg["result"]
+        async def result(msg_type: str):
+            msg = await send({"type": msg_type})
+            if not msg.get("success"):
+                die(f"{msg_type}: {ws_error(msg)}")
+            return msg["result"]
 
-        entries = (await send({"type": "config_entries/get"})).get("result", [])
-        devices = (await send({"type": "config/device_registry/list"})).get(
-            "result", []
-        )
-        entities = (await send({"type": "config/entity_registry/list"})).get(
-            "result", []
-        )
-        flows = (await send({"type": "config_entries/flow/progress"})).get("result", [])
-        dashboards = (await send({"type": "lovelace/dashboards/list"})).get(
-            "result", []
-        )
-        issues = (await send({"type": "repairs/list_issues"})).get("result", {})
+        config = await result("get_config")
+        entries = await result("config_entries/get")
+        devices = await result("config/device_registry/list")
+        entities = await result("config/entity_registry/list")
+        flows = await result("config_entries/flow/progress")
+        dashboards = await result("lovelace/dashboards/list")
+        issues = await result("repairs/list_issues")
         repairs = [i for i in issues.get("issues", []) if not i.get("ignored")]
 
-        states = Counter(e.get("state", "?") for e in entries)
+        states = entry_counts(entries)
         info = {
             "version": config.get("version"),
             "state": config.get("state"),
@@ -74,7 +70,7 @@ def cli(as_json: bool) -> None:
             f"language={info['language']} safe_mode={info['safe_mode']} "
             f"recovery_mode={info['recovery_mode']}"
         )
-        entry_states = " ".join(f"{k}={v}" for k, v in sorted(states.items()))
+        entry_states = " ".join(f"{k}={v}" for k, v in states.items())
         click.echo(
             f"Inventory: components={info['components']} devices={info['devices']} "
             f"entities={info['entities']} dashboards={info['dashboards']}"

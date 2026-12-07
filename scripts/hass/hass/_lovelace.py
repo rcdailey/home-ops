@@ -10,7 +10,7 @@ from typing import Any
 
 import yaml
 
-from hass._client import Send, ws_error
+from hass._client import Send, ws_result
 from hass._errors import HassError
 
 BACKUP_DIR = Path.home() / ".cache" / "hass" / "lovelace"
@@ -21,10 +21,7 @@ async def fetch_config(send: Send, url_path: str | None) -> dict:
     payload: dict = {"type": "lovelace/config"}
     if url_path:
         payload["url_path"] = url_path
-    msg = await send(payload)
-    if not msg.get("success"):
-        raise HassError(ws_error(msg))
-    return msg["result"]
+    return await ws_result(send, payload)
 
 
 async def save_config(send: Send, url_path: str | None, config: dict) -> None:
@@ -32,21 +29,14 @@ async def save_config(send: Send, url_path: str | None, config: dict) -> None:
     payload: dict = {"type": "lovelace/config/save", "config": config}
     if url_path:
         payload["url_path"] = url_path
-    msg = await send(payload)
-    if not msg.get("success"):
-        raise HassError(ws_error(msg))
+    await ws_result(send, payload)
 
 
 async def known_entities(send: Send) -> set[str]:
     """Return every entity_id HA knows: live states plus registry entries."""
-    states = await send({"type": "get_states"})
-    if not states.get("success"):
-        raise HassError(ws_error(states))
-    ids = {s["entity_id"] for s in states["result"]}
-    registry = await send({"type": "config/entity_registry/list"})
-    if registry.get("success"):
-        ids |= {e["entity_id"] for e in registry["result"]}
-    return ids
+    states = await ws_result(send, {"type": "get_states"})
+    registry = await ws_result(send, {"type": "config/entity_registry/list"})
+    return {s["entity_id"] for s in states} | {e["entity_id"] for e in registry}
 
 
 def view_label(view: dict, index: int) -> str:
@@ -246,13 +236,34 @@ def parse_cards(text: str) -> list[dict]:
     return cards
 
 
+_OVERVIEW = "overview"
+# HA requires a hyphen in every dashboard url_path, so the bare Overview label
+# cannot collide with a real dashboard name.
+_BACKUP_NAME = re.compile(r"^(?P<dashboard>.+)-\d{8}T\d{12}\.json$")
+
+
 def write_backup(url_path: str | None, config: dict) -> Path:
-    """Stash the pre-write dashboard config; returns the backup path."""
+    """Stash the pre-write dashboard config; returns the backup path.
+
+    The file name encodes the dashboard, which `backup_url_path` reads back so a
+    backup cannot be restored onto a different dashboard.
+    """
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%f")
-    path = BACKUP_DIR / f"{url_path or 'overview'}-{stamp}.json"
+    path = BACKUP_DIR / f"{url_path or _OVERVIEW}-{stamp}.json"
     path.write_text(json.dumps(config, indent=2))
     return path
+
+
+def backup_url_path(path: Path) -> str | None:
+    """Dashboard url_path a backup was taken from (None = Overview)."""
+    match = _BACKUP_NAME.match(path.name)
+    if not match:
+        raise HassError(
+            f"name does not match <dashboard>-<timestamp>.json: {path.name}"
+        )
+    name = match["dashboard"]
+    return None if name == _OVERVIEW else name
 
 
 class _Dumper(yaml.SafeDumper):
