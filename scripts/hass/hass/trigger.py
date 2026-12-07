@@ -34,7 +34,12 @@ def cli(entity_id: str, variables: str | None) -> None:
         domain = "script"
         service = entity_id.removeprefix("script.")
         entities = []
-        data = json.loads(variables) if variables else {}
+        try:
+            data = json.loads(variables) if variables else {}
+        except json.JSONDecodeError as exc:
+            die(f"--vars is not valid JSON: {exc}")
+        if not isinstance(data, dict):
+            die("--vars must be a JSON object")
     else:
         die(f"entity_id must start with 'automation.' or 'script.': {entity_id}")
 

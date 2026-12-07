@@ -1,10 +1,12 @@
-"""Pull, edit, and push automations, scripts, and dashboard views as YAML files."""
+"""Pull Home Assistant objects to YAML files, edit them as text, and push them back."""
 
 from __future__ import annotations
 
 import difflib
 import json
 import sys
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 import click
@@ -30,7 +32,15 @@ def _diff(old, new, label: str) -> str:
 
 @click.group()
 def cli() -> None:
-    """Edit automations, scripts, and dashboard views as local YAML files."""
+    """Pull objects to local YAML files, edit them as text, and push them back.
+
+    \b
+    Workflow:
+      hass edit pull dashboard            # writes a file and prints its path
+      (edit the file with any text editor or file tool)
+      hass edit push FILE --dry-run       # review the diff against upstream
+      hass edit push FILE                 # write; refuses if upstream changed
+    """
 
 
 @cli.group("pull")
@@ -54,24 +64,32 @@ def _write(target: tg.Target, out: str | None) -> None:
     click.echo(f"pulled {target.label} -> {path}")
 
 
-@pull_group.command("automation")
-@click.argument("identifier")
-@_out_option
-def pull_automation(identifier: str, out: str | None) -> None:
-    """Pull an automation by entity_id or UUID."""
-    _run(
-        lambda: _write(
-            tg.Target("automation", tg.resolve_automation_id(identifier)), out
-        )
-    )
+def _pull_stored(kind: str, help_text: str) -> None:
+    """Register `pull <kind>` for a storage-mode automation, script, or scene."""
+    target_cls = tg.STORED_CONFIGS[kind]
+
+    @pull_group.command(kind, help=help_text)
+    @click.argument("identifier")
+    @_out_option
+    def pull(identifier: str, out: str | None) -> None:
+        _run(lambda: _write(target_cls.resolve(identifier), out))
 
 
-@pull_group.command("script")
-@click.argument("identifier")
+_pull_stored("automation", "Pull an automation by entity_id or config id.")
+_pull_stored("script", "Pull a script by entity_id or slug.")
+_pull_stored("scene", "Pull a scene by entity_id or config id.")
+
+
+@pull_group.command("dashboard")
+@click.argument("url_path", required=False)
 @_out_option
-def pull_script(identifier: str, out: str | None) -> None:
-    """Pull a script by entity_id or slug."""
-    _run(lambda: _write(tg.Target("script", tg.resolve_script_slug(identifier)), out))
+def pull_dashboard(url_path: str | None, out: str | None) -> None:
+    """Pull a whole Lovelace dashboard (omit URL_PATH for Overview).
+
+    Edit this to add, remove, or reorder views; pull a single view instead when
+    only one view changes, so the file and its diffs stay small.
+    """
+    _run(lambda: _write(tg.DashboardTarget(url_path or ""), out))
 
 
 @pull_group.command("view")
@@ -80,7 +98,26 @@ def pull_script(identifier: str, out: str | None) -> None:
 @_out_option
 def pull_view(url_path: str | None, view_sel: str, out: str | None) -> None:
     """Pull one Lovelace view (omit URL_PATH for Overview)."""
-    _run(lambda: _write(tg.Target("view", url_path or "", view_sel), out))
+    _run(lambda: _write(tg.ViewTarget(url_path or "", view_sel), out))
+
+
+@pull_group.command("entity")
+@click.argument("entity_id")
+@_out_option
+def pull_entity(entity_id: str, out: str | None) -> None:
+    """Pull an entity's registry settings (entity_id, name, icon, area, labels, ...).
+
+    Changing `entity_id` renames the entity; null `name`/`icon` inherit the
+    integration's defaults; `disabled_by`/`hidden_by` take `user` or null.
+    """
+    _run(lambda: _write(tg.EntityTarget(entity_id), out))
+
+
+@pull_group.command("energy")
+@_out_option
+def pull_energy(out: str | None) -> None:
+    """Pull the Energy dashboard preferences (sources and consumption entries)."""
+    _run(lambda: _write(tg.EnergyTarget(), out))
 
 
 @cli.command("push")
@@ -89,15 +126,20 @@ def pull_view(url_path: str | None, view_sel: str, out: str | None) -> None:
 @click.option("--force", is_flag=True, help="Push even though upstream drifted")
 @click.option("--json", "as_json", is_flag=True, help="Report as JSON")
 def push_cmd(file: str, dry_run: bool, force: bool, as_json: bool) -> None:
-    """Send a pulled file back to Home Assistant."""
+    """Send a pulled file back to Home Assistant.
+
+    After a successful push the file is rewritten with what Home Assistant
+    stored and a fresh digest, so it can be edited and pushed again without
+    re-pulling.
+    """
 
     def go() -> None:
-        target, pulled_digest, body = tg.parse(Path(file).read_text(), file)
+        path = Path(file)
+        target, pulled_digest, body = tg.parse(path.read_text(), file)
+        target.validate(body)
         upstream = target.fetch()
         if upstream is None:
-            raise HassError(
-                f"{target.label} no longer exists; recreate it with `hass edit create`"
-            )
+            raise HassError(f"{target.label} no longer exists")
 
         drifted = tg.digest(upstream) != pulled_digest
         if drifted and not force:
@@ -111,68 +153,91 @@ def push_cmd(file: str, dry_run: bool, force: bool, as_json: bool) -> None:
         if not diff:
             _report(
                 as_json,
-                "noop",
-                target,
-                f"no changes: {target.label} already matches {file}",
+                Outcome("noop", target, f"no changes: {target.label} matches {file}"),
             )
             return
         if dry_run:
             _report(
                 as_json,
-                "dry-run",
-                target,
-                f"dry-run: would update {target.label}",
-                diff,
+                Outcome(
+                    "dry-run", target, f"dry-run: would update {target.label}", diff
+                ),
             )
             return
 
-        target.push(body)
-        stored = target.fetch()
-        normalized = _diff(body, stored, target.label) if stored is not None else ""
-        _report(as_json, "pushed", target, f"pushed {target.label}", diff, normalized)
+        pushed = target.push(body)
+        stored = pushed.target.fetch()
+        normalized = ""
+        if stored is not None:
+            normalized = _diff(body, stored, target.label)
+            path.write_text(tg.render(pushed.target, stored, path))
+        _report(
+            as_json,
+            Outcome(
+                "pushed",
+                pushed.target,
+                f"pushed {target.label}; {file} refreshed for further edits",
+                diff,
+                normalized,
+                pushed.backup,
+            ),
+        )
 
     _run(go)
 
 
-def _report(
-    as_json: bool,
-    status: str,
-    target: tg.Target,
-    message: str,
-    diff: str = "",
-    normalized: str = "",
-) -> None:
+@dataclass(frozen=True)
+class Outcome:
+    """What a push did, for terse or JSON reporting."""
+
+    status: str
+    target: tg.Target
+    message: str
+    diff: str = ""
+    normalized: str = ""
+    backup: Path | None = None
+
+
+def _report(as_json: bool, outcome: Outcome) -> None:
     """Print a push outcome, terse by default."""
     if as_json:
         click.echo(
             json.dumps(
                 {
-                    "status": status,
-                    "target": target.label,
-                    "diff": diff,
-                    "normalized": normalized,
+                    "status": outcome.status,
+                    "target": outcome.target.label,
+                    "diff": outcome.diff,
+                    "normalized": outcome.normalized,
+                    "backup": str(outcome.backup) if outcome.backup else None,
                 },
                 indent=2,
             )
         )
         return
-    click.echo(message)
-    if diff:
-        click.echo(diff)
-    if normalized:
+    click.echo(outcome.message)
+    if outcome.backup:
+        click.echo(f"backup: {outcome.backup} (undo: hass dashboard restore FILE)")
+    if outcome.diff:
+        click.echo(outcome.diff)
+    if outcome.normalized:
         click.echo("note: HA rewrote the stored config (file vs stored):")
-        click.echo(normalized)
+        click.echo(outcome.normalized)
 
 
 @cli.command("create")
-@click.argument("kind", type=click.Choice(["automation", "script"]))
-@click.argument("ref")
+@click.argument("kind", type=click.Choice(list(tg.STORED_CONFIGS)))
+@click.argument("ref", required=False)
 @click.option("--file", "-f", "src", required=True, help="Config YAML/JSON ('-' stdin)")
 @click.option("--dry-run", is_flag=True, help="Validate and report, do not write")
-def create_cmd(kind: str, ref: str, src: str, dry_run: bool) -> None:
-    """Create a new automation (REF = new UUID) or script (REF = slug) from a file."""
+def create_cmd(kind: str, ref: str | None, src: str, dry_run: bool) -> None:
+    """Create an automation, script, or scene from a file.
+
+    REF is the storage id: required for scripts (the slug, which becomes
+    script.<slug>), generated when omitted for automations and scenes.
+    """
 
     def go() -> None:
+        target = tg.STORED_CONFIGS[kind].new(ref)
         text = sys.stdin.read() if src == "-" else Path(src).read_text()
         try:
             body = yaml.safe_load(text)
@@ -180,7 +245,6 @@ def create_cmd(kind: str, ref: str, src: str, dry_run: bool) -> None:
             raise HassError(f"{src} is not valid YAML/JSON: {exc}") from None
         if not isinstance(body, dict):
             raise HassError(f"{src} must contain a YAML/JSON mapping")
-        target = tg.Target(kind, ref)
         if target.fetch() is not None:
             raise HassError(
                 f"{target.label} already exists; use `hass edit pull`/`push`"
@@ -196,28 +260,24 @@ def create_cmd(kind: str, ref: str, src: str, dry_run: bool) -> None:
 
 
 @cli.command("delete")
-@click.argument("kind", type=click.Choice(["automation", "script"]))
+@click.argument("kind", type=click.Choice(list(tg.STORED_CONFIGS)))
 @click.argument("identifier")
 def delete_cmd(kind: str, identifier: str) -> None:
-    """Delete an automation or script."""
+    """Delete an automation, script, or scene by entity_id or storage id."""
 
     def go() -> None:
-        ref = (
-            tg.resolve_automation_id(identifier)
-            if kind == "automation"
-            else tg.resolve_script_slug(identifier)
-        )
-        target = tg.Target(kind, ref)
+        target = tg.STORED_CONFIGS[kind].resolve(identifier)
         config = target.fetch()
         if config is None:
             raise HassError(f"no such {target.label}")
         target.delete()
-        click.echo(f"deleted {target.label} ('{config.get('alias', '')}')")
+        alias = config.get("alias") or config.get("name") or ""
+        click.echo(f"deleted {target.label} ('{alias}')")
 
     _run(go)
 
 
-def _run(action) -> None:
+def _run(action: Callable[[], None]) -> None:
     """Run an action, converting domain errors into a clean exit."""
     try:
         action()

@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import click
 
-from hass._client import print_json, run_ws, ws_error
+from hass._client import run_ws, ws_error
 from hass._errors import die
 
 
 @click.group()
 def cli() -> None:
-    """Enable, disable, rename, or remove entities."""
+    """Enable, disable, rename, or remove entities.
+
+    For other registry settings (icon, area, labels, aliases, entity_id), use
+    `hass edit pull entity ENTITY_ID`.
+    """
 
 
 def _set_disabled(entity_id: str, disabled_by: str | None) -> None:
@@ -22,15 +26,14 @@ def _set_disabled(entity_id: str, disabled_by: str | None) -> None:
                 "disabled_by": disabled_by,
             }
         )
-        if msg.get("success"):
-            entry = msg["result"]["entity_entry"]
-            delay = msg["result"].get("reload_delay")
-            status = "disabled" if entry.get("disabled_by") else "enabled"
-            click.echo(f"{entry['entity_id']}: {status}")
-            if delay:
-                click.echo(f"Reload in {delay}s")
-        else:
-            print_json(msg)
+        if not msg.get("success"):
+            die(f"{entity_id}: {ws_error(msg)}")
+        entry = msg["result"]["entity_entry"]
+        delay = msg["result"].get("reload_delay")
+        status = "disabled" if entry.get("disabled_by") else "enabled"
+        click.echo(f"{entry['entity_id']}: {status}")
+        if delay:
+            click.echo(f"Reload in {delay}s")
 
     run_ws(handler)
 

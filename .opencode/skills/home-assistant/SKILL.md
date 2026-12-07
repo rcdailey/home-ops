@@ -47,9 +47,13 @@ Unfiltered Home Assistant collections can overwhelm context. These rules are man
 
 ## Safe mutations
 
-Use `edit pull` and `edit push` for automations, scripts, and dashboard views. Preserve the `#
-hass-edit-*` header because it carries the object identity and upstream digest. If `push` reports
-drift, re-pull and reapply the change rather than forcing it by default.
+Change stored configuration (automations, scripts, scenes, dashboards or single views, entity
+registry settings, energy preferences) by pulling it to a file with `edit pull`, editing the file
+with the file tools, then `edit push --dry-run` and `edit push`. Prefer this over `ws` or `raw`
+writes and over rebuilding a config with `jq`. Preserve the `# hass-edit-*` header because it
+carries the object identity and upstream digest. A successful push rewrites the file with the stored
+result, so keep editing that file for follow-up changes. If `push` reports drift, re-pull and
+reapply the change rather than forcing it.
 
 Use `call` for service actions. It uses the WebSocket API and returns the actual Home Assistant
 failure reason; raw service POST requests often return an unhelpful HTTP 500.
@@ -58,9 +62,9 @@ Always dry-run device renames. A device rename can change entity IDs, but stored
 dashboards, automations, and scripts are reported rather than rewritten. Update and verify those
 references separately.
 
-For dashboards, select a view and section instead of retrieving the full configuration. Copy the
-selector printed by list commands rather than guessing. Use the command's backup and dry-run flow
-before adding, replacing, removing, or restoring cards.
+For dashboards, pull a single view unless the change adds, removes, or reorders views. Copy the
+selector printed by list commands rather than guessing. Every dashboard write prints a backup path;
+`dashboard restore` undoes it.
 
 Use `raw` only for endpoints without a dedicated command. Bound and filter its response before it
 enters context.

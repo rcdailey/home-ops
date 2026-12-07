@@ -11,7 +11,7 @@ from pathlib import Path
 import click
 
 from hass import _lovelace as lv
-from hass._client import run_ws
+from hass._client import run_ws, ws_result
 from hass._errors import HassError, die
 
 
@@ -44,14 +44,13 @@ def list_cmd() -> None:
     """List all dashboards."""
 
     async def handler(send):
-        msg = await send({"type": "lovelace/dashboards/list"})
-        dashboards = msg.get("result", [])
+        dashboards = await ws_result(send, {"type": "lovelace/dashboards/list"})
         click.echo("(default) Overview mode=storage")
         for d in sorted(dashboards, key=lambda x: x.get("url_path", "")):
             title = d.get("title", "(untitled)")
             click.echo(f"{d.get('url_path', '')} {title} mode={d.get('mode', '?')}")
 
-    run_ws(handler)
+    _run(handler)
 
 
 @cli.command("resources")
@@ -59,15 +58,14 @@ def resources_cmd() -> None:
     """List Lovelace resources (JS/CSS)."""
 
     async def handler(send):
-        msg = await send({"type": "lovelace/resources"})
-        resources = msg.get("result", [])
+        resources = await ws_result(send, {"type": "lovelace/resources"})
         if not resources:
             click.echo("(no lovelace resources)")
             return
         for r in resources:
             click.echo(f"{r.get('type', '?')} {r.get('url', '')}")
 
-    run_ws(handler)
+    _run(handler)
 
 
 @cli.command("views")
@@ -413,22 +411,28 @@ def card_add_cmd(
 
 @cli.command("restore")
 @click.argument("backup_file", type=click.Path(exists=True, dir_okay=False))
-@click.argument("url_path", required=False)
 @click.option("--dry-run", is_flag=True, help="Report what would be restored")
-def restore_cmd(backup_file: str, url_path: str | None, dry_run: bool) -> None:
-    """Restore a dashboard from a backup written by `card add`."""
+def restore_cmd(backup_file: str, dry_run: bool) -> None:
+    """Restore a dashboard from a backup written before a card or edit push write.
+
+    The backup's file name records which dashboard it came from, so it can only
+    be restored there. The config being replaced is backed up first.
+    """
+    path = Path(backup_file)
     try:
-        config = json.loads(Path(backup_file).read_text())
-    except json.JSONDecodeError as exc:
-        die(f"{backup_file} is not a valid dashboard backup: {exc}")
+        url_path = lv.backup_url_path(path)
+        config = json.loads(path.read_text())
+    except (HassError, json.JSONDecodeError) as exc:
+        die(f"{backup_file} is not a dashboard backup: {exc}")
     views = config.get("views", [])
+    summary = f"{len(views)} view(s) from {backup_file} to {url_path or 'overview'}"
 
     async def handler(send):
-        summary = f"{len(views)} view(s) from {backup_file} to {url_path or 'overview'}"
         if dry_run:
             click.echo(f"dry-run: would restore {summary}")
             return
-        await lv.save_config(send, url_path, config)
+        current = await lv.fetch_config(send, url_path)
+        await _commit(send, url_path, current, config)
         click.echo(f"restored {summary}")
 
     _run(handler)

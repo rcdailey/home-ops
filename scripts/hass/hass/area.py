@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import click
 
-from hass._client import run_ws, ws_error
+from hass._client import Send, run_ws, ws_error
 from hass._errors import die
 
 
@@ -18,12 +18,17 @@ def list_cmd() -> None:
     """List all areas."""
 
     async def handler(send):
-        msg = await send({"type": "config/area_registry/list"})
-        areas = msg.get("result", [])
-        for a in sorted(areas, key=lambda x: x["name"]):
+        for a in sorted(await _areas(send), key=lambda x: x["name"]):
             click.echo(f"  {a['area_id']:25s} {a['name']}")
 
     run_ws(handler)
+
+
+async def _areas(send: Send) -> list[dict]:
+    msg = await send({"type": "config/area_registry/list"})
+    if not msg.get("success"):
+        die(ws_error(msg))
+    return msg["result"]
 
 
 @cli.command("get")
@@ -65,8 +70,7 @@ def set_cmd(entity_ids: str, area: str) -> None:
     """Assign ENTITY_IDS (comma-separated) to AREA (id or name)."""
 
     async def handler(send):
-        msg = await send({"type": "config/area_registry/list"})
-        areas = msg.get("result", [])
+        areas = await _areas(send)
         area_map = {a["area_id"]: a for a in areas}
         name_map = {a["name"].lower(): a for a in areas}
 
@@ -81,6 +85,7 @@ def set_cmd(entity_ids: str, area: str) -> None:
             die("\n".join(lines))
 
         ids = [eid.strip() for eid in entity_ids.split(",") if eid.strip()]
+        failed = 0
         for eid in ids:
             msg = await send(
                 {
@@ -94,6 +99,9 @@ def set_cmd(entity_ids: str, area: str) -> None:
                 new_area = entry.get("area_id", "(none)")
                 click.echo(f"{eid}: area -> {new_area}")
             else:
+                failed += 1
                 click.echo(f"{eid}: FAILED - {ws_error(msg)}", err=True)
+        if failed:
+            die(f"{failed} of {len(ids)} assignment(s) failed")
 
     run_ws(handler)

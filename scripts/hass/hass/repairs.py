@@ -47,9 +47,9 @@ def list_cmd(as_json: bool = False) -> None:
 
     async def handler(send):
         msg = await send({"type": "repairs/list_issues"})
-        issues = [
-            i for i in msg.get("result", {}).get("issues", []) if not i.get("ignored")
-        ]
+        if not msg.get("success"):
+            die(ws_error(msg))
+        issues = [i for i in msg["result"].get("issues", []) if not i.get("ignored")]
         if as_json:
             print_json(issues)
             return

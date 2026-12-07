@@ -13,7 +13,7 @@ from typing import Any
 import click
 from homeassistant_api import Client
 
-from hass._errors import HassError, die
+from hass._errors import HassError, HttpError, die
 
 DEFAULT_LIMIT = 20
 
@@ -79,16 +79,16 @@ def rest_call(method: str, path: str, payload: Any | None = None) -> Any:
     import requests
 
     domain, token = _env()
-    url = f"https://ha.{domain}/api/{path.removeprefix('/api/').lstrip('/')}"
+    relative = path.lstrip("/").removeprefix("api/")
     resp = requests.request(
         method.upper(),
-        url,
+        f"https://ha.{domain}/api/{relative}",
         headers={"Authorization": f"Bearer {token}"},
         json=payload,
         timeout=60,
     )
     if not resp.ok:
-        raise HassError(rest_error(resp.status_code, resp.text))
+        raise HttpError(resp.status_code, rest_error(resp.status_code, resp.text))
     if "application/json" in resp.headers.get("content-type", ""):
         return resp.json()
     return resp.text
@@ -98,8 +98,8 @@ def rest_get(path: str) -> Any | None:
     """GET a REST path, returning None when the object does not exist."""
     try:
         return rest_call("GET", path)
-    except HassError as exc:
-        if "404" in str(exc):
+    except HttpError as exc:
+        if exc.status == 404:
             return None
         raise
 
@@ -110,8 +110,14 @@ def parse_time_arg(value: str, now: datetime) -> datetime:
         hours = float(value.rstrip("h"))
         return now - timedelta(hours=hours)
     except ValueError:
+        pass
+    try:
         dt = datetime.fromisoformat(value)
-        return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
+    except ValueError:
+        raise click.BadParameter(
+            f"{value!r} is neither hours ago (24, 1.5h) nor an ISO timestamp"
+        ) from None
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
 Send = Callable[[dict], Awaitable[dict]]
@@ -128,12 +134,17 @@ async def _ws_call(handler: WsHandler) -> Any:
 
     domain, token = _env()
     url = f"wss://ha.{domain}/api/websocket"
-    async with aiohttp.ClientSession() as session, session.ws_connect(url) as ws:
+    # Registry and state listings grow with the instance; aiohttp's 4 MiB default
+    # frame cap would otherwise fail them once an install gets large enough.
+    async with (
+        aiohttp.ClientSession() as session,
+        session.ws_connect(url, max_msg_size=0) as ws,
+    ):
         await ws.receive_json()
         await ws.send_json({"type": "auth", "access_token": token})
         msg = await ws.receive_json()
         if msg["type"] != "auth_ok":
-            die(json.dumps(msg))
+            die(f"WebSocket authentication failed: {msg.get('message') or msg}")
 
         msg_id = 0
 
@@ -150,6 +161,14 @@ async def _ws_call(handler: WsHandler) -> Any:
 def run_ws(handler: WsHandler) -> Any:
     """Synchronous entry point for a WebSocket handler."""
     return asyncio.run(_ws_call(handler))
+
+
+async def ws_result(send: Send, payload: dict) -> Any:
+    """Send one command and return its result, raising ``HassError`` on failure."""
+    msg = await send(payload)
+    if not msg.get("success"):
+        raise HassError(ws_error(msg))
+    return msg.get("result")
 
 
 def print_json(obj: Any) -> None:

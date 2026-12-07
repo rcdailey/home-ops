@@ -224,11 +224,15 @@ def _print_plan(plan: RenamePlan, keep_entity_ids: bool) -> None:
         click.echo("  no dashboard/automation/script references")
 
 
+def _model(device: dict) -> str:
+    return " ".join(p for p in (device.get("manufacturer"), device.get("model")) if p)
+
+
 @cli.command("list")
 @click.argument("query", required=False)
 @click.option("--json", "as_json", is_flag=True, help="Raw JSON output")
 def list_cmd(query: str | None, as_json: bool) -> None:
-    """List devices (optionally filtered by name/id substring) with entity counts."""
+    """List devices with entity counts, filtered by a name, model, or id substring."""
 
     async def handler(send):
         devices, entities = await _registries(send)
@@ -243,14 +247,14 @@ def list_cmd(query: str | None, as_json: bool) -> None:
                 "device_id": d["id"],
                 "name": device_name(d),
                 "area_id": d.get("area_id"),
-                "model": " ".join(
-                    p for p in (d.get("manufacturer"), d.get("model")) if p
-                ),
+                "model": _model(d),
                 "entities": counts.get(d["id"], 0),
                 "disabled_by": d.get("disabled_by"),
             }
             for d in devices
-            if not want or want in device_name(d).casefold() or want in d["id"]
+            if not want
+            or want in d["id"]
+            or want in f"{device_name(d)} {_model(d)}".casefold()
         ]
         rows.sort(key=lambda r: r["name"].casefold())
 
