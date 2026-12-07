@@ -110,17 +110,14 @@ spec:
           - name: opencloud
             port: 9200
     persistence:
-      data:
-        type: nfs
-        server: 192.168.1.58
-        path: /mnt/user/opencloud
-        globalMounts:
-        - path: /var/lib/opencloud
-      config:
+      opencloud:
         type: persistentVolumeClaim
         existingClaim: opencloud
         globalMounts:
         - path: /etc/opencloud
+          subPath: config
+        - path: /var/lib/opencloud
+          subPath: data
       proxy-config:
         type: configMap
         name: opencloud-config

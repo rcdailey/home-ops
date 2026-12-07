@@ -22,7 +22,7 @@ spec:
       name: cluster-secrets
     substitute:
       APP: opencloud
-      NFS_OFFSITE_PATH: /mnt/user/opencloud
+      KOPIUR_CAPACITY: 100Gi
   dependsOn:
   - name: global-config
     namespace: flux-system
