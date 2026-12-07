@@ -149,9 +149,9 @@ are copied daily to Backblaze B2 (`s3.us-east-005.backblazeb2.com`):
 
 NFS data has no other backup; Kopiur snapshots only Ceph PVCs. Apps opt in with the
 `kubernetes/components/nfs-offsite` component and set `APP` and `NFS_OFFSITE_PATH` (the NAS export
-path) in `postBuild.substitute`. Immich (`/mnt/user/photos/immich`) and OpenCloud
-(`/mnt/user/opencloud`) use it. The sync reads live files, so the copy is file-level, not a
-consistent point-in-time snapshot. Other NAS shares, including media, are not copied offsite.
+path) in `postBuild.substitute`. Immich (`/mnt/user/photos/immich`) uses it. The sync reads live
+files, so the copy is file-level, not a consistent point-in-time snapshot. Other NAS shares,
+including media, are not copied offsite.
 
 Each B2 key ID is not secret and lives in the manifest next to the bucket name.
 
