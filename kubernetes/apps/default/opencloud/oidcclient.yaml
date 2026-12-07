@@ -10,6 +10,10 @@ spec:
   skipConsent: true
   isPublic: true
   pkceEnabled: true
+  # dashboard-icons, the operator's default source, has no OpenCloud icon
+  logo:
+    logoUrl: https://cdn.jsdelivr.net/gh/selfhst/icons/webp/opencloud.webp
+    darkLogoUrl: https://cdn.jsdelivr.net/gh/selfhst/icons/webp/opencloud-light.webp
   launchUrl: https://cloud.${SECRET_DOMAIN}
   callbackUrls:
   - https://cloud.${SECRET_DOMAIN}/
@@ -31,6 +35,10 @@ spec:
   skipConsent: true
   isPublic: true
   pkceEnabled: true
+  # dashboard-icons, the operator's default source, has no OpenCloud icon
+  logo:
+    logoUrl: https://cdn.jsdelivr.net/gh/selfhst/icons/webp/opencloud.webp
+    darkLogoUrl: https://cdn.jsdelivr.net/gh/selfhst/icons/webp/opencloud-light.webp
   callbackUrls:
   - oc://android.opencloud.eu
   logoutCallbackUrls:
@@ -51,6 +59,10 @@ spec:
   skipConsent: true
   isPublic: true
   pkceEnabled: true
+  # dashboard-icons, the operator's default source, has no OpenCloud icon
+  logo:
+    logoUrl: https://cdn.jsdelivr.net/gh/selfhst/icons/webp/opencloud.webp
+    darkLogoUrl: https://cdn.jsdelivr.net/gh/selfhst/icons/webp/opencloud-light.webp
   callbackUrls:
   - "http://127.0.0.1:*"
   - "http://localhost:*"
@@ -70,6 +82,10 @@ spec:
   skipConsent: true
   isPublic: true
   pkceEnabled: true
+  # dashboard-icons, the operator's default source, has no OpenCloud icon
+  logo:
+    logoUrl: https://cdn.jsdelivr.net/gh/selfhst/icons/webp/opencloud.webp
+    darkLogoUrl: https://cdn.jsdelivr.net/gh/selfhst/icons/webp/opencloud-light.webp
   callbackUrls:
   - oc://ios.opencloud.eu
   logoutCallbackUrls:

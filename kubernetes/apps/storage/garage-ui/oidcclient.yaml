@@ -9,6 +9,8 @@ spec:
   clientID: garage-ui
   skipConsent: true
   launchUrl: https://garage.${SECRET_DOMAIN}
+  logo:
+    nameOverride: garage
   callbackUrls:
   - https://garage.${SECRET_DOMAIN}/auth/oidc/callback
   logoutCallbackUrls:
