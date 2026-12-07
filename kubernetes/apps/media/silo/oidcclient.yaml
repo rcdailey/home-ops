@@ -9,6 +9,8 @@ spec:
   clientID: silo
   skipConsent: true
   launchUrl: https://silo.${SECRET_DOMAIN}
+  logo:
+    nameOverride: silo-server
   callbackUrls:
   # The path carries the plugin installation ID, which Silo assigns at install time.
   - https://silo.${SECRET_DOMAIN}/api/v2/auth/oauth/*/callback

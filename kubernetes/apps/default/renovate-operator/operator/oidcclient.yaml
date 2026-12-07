@@ -9,6 +9,8 @@ spec:
   clientID: renovate-operator
   skipConsent: true
   launchUrl: https://renovate.${SECRET_DOMAIN}
+  logo:
+    nameOverride: renovate
   callbackUrls:
   - https://renovate.${SECRET_DOMAIN}/auth/callback
   logoutCallbackUrls:
