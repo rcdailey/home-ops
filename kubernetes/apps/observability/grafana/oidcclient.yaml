@@ -12,3 +12,6 @@ spec:
   launchUrl: https://grafana.${SECRET_DOMAIN}
   callbackUrls:
   - https://grafana.${SECRET_DOMAIN}/login/generic_oauth
+  allowedUserGroups:
+  - name: admins
+    namespace: default

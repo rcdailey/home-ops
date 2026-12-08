@@ -14,5 +14,8 @@ spec:
   - https://photos.${SECRET_DOMAIN}/auth/login
   - https://photos.${SECRET_DOMAIN}/user-settings
   - app.immich:///oauth-callback
+  allowedUserGroups:
+  - name: admins
+  - name: users
 # Immich reads its OAuth settings only from its admin UI; paste the generated client secret there
 # whenever the operator regenerates it

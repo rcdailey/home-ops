@@ -77,7 +77,7 @@ spec:
             - name: GF_AUTH_GENERIC_OAUTH_GROUPS_ATTRIBUTE_PATH
               value: groups
             - name: GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH
-              value: contains(groups[*], 'admins') && 'GrafanaAdmin' || contains(groups[*], 'users') && 'Editor' || 'Viewer'
+              value: contains(groups[*], 'admins') && 'GrafanaAdmin' || 'Viewer'
             - name: GF_AUTH_GENERIC_OAUTH_ALLOW_ASSIGN_GRAFANA_ADMIN
               value: "true"
             - name: GF_AUTH_GENERIC_OAUTH_USE_PKCE
