@@ -23,6 +23,11 @@ add key: (validate key)
         mise set "${args[@]}" --stdin "$1"
     fi
 
+[doc('List mise env secret names without decrypting values')]
+list:
+    root=$(git rev-parse --show-toplevel); \
+    yq -p toml -o yaml '.env | keys | .[]' "$root/.config/mise/conf.d/secrets.toml"
+
 [doc('Print the decrypted value of one mise env secret')]
 get key: (validate key)
     mise env --json | jq -er --arg k "$1" '.[$k] // error("[error] \($k) is not set")'

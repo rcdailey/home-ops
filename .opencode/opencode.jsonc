@@ -119,6 +119,8 @@
     // Prints key paths only; `just infisical delete` stays denied by the wildcard above
     { "action": "shell", "resource": "just infisical list*", "effect": "allow" },
     { "action": "shell", "resource": "just secret *", "effect": "ask" },
+    // Prints secret names only; values stay encrypted
+    { "action": "shell", "resource": "just secret list*", "effect": "allow" },
     { "action": "shell", "resource": "just talos diff", "effect": "allow" },
     { "action": "shell", "resource": "just talos nodes", "effect": "allow" },
     { "action": "shell", "resource": "just talos etcd-status", "effect": "allow" },

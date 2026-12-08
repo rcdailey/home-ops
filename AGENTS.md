@@ -82,10 +82,10 @@ suspend/resume. Those exceptions do not permit unrelated cluster mutations.
 - **NEVER read, reference, or document `.local` files** (e.g., `.mise.local.toml`, `.envrc.local`).
   These are unversioned and contain secrets/credentials that MUST NOT appear in agent output,
   commits, or documentation.
-- **Tooling secrets live age-encrypted in `.config/mise/conf.d/secrets.toml`** - mise decrypts them
-  into the environment with gitignored `age.txt`, which `scripts/age-key.sh` restores from rbw. Add
-  or update one only with `just secret add <KEY>`; never edit ciphertext by hand. MUST NOT print
-  decrypted values; check presence with `[[ -n ${KEY:-} ]]`.
+- **Tooling secrets are already in your environment** - mise decrypts them; `just secret list`
+  prints their names. If they are missing, `scripts/age-key.sh` restores the decryption key from
+  rbw. Add or update one only with `just secret add <KEY>`. MUST NOT print decrypted values; check
+  presence with `[[ -n ${KEY:-} ]]`.
 
 ### Scaling
 
@@ -230,7 +230,10 @@ Agents MUST NOT run `just reconcile`, `flux reconcile`, `helm template`, or node
 commands (`apply` or `upgrade` without `--dry-run`, `reset`). A push to `main` is the deployment;
 Flux applies it. Use `hops flux values` and `hops flux defaults` instead of Helm values commands.
 
-Run standalone script help before use rather than relying on a command catalog in this file.
+Run standalone script help before use rather than relying on a command catalog in this file. Before
+calling an application's API, look for a wrapper in `scripts/`. Without one, call the app's route
+hostname with its credentials from the environment. Use `kubectl exec` only when the app has no
+route.
 
 Use the `cf` CLI for Cloudflare work, not raw API requests; load the `cloudflare-cli` skill first.
 
