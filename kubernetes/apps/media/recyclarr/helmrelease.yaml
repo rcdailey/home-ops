@@ -15,6 +15,25 @@ spec:
     apiKey:
       existingSecret: recyclarr-secret
       existingSecretKey: RECYCLARR_API_KEY
+    auth:
+      oidc:
+        issuer: https://auth.${SECRET_DOMAIN}
+        clientId:
+          existingSecret: recyclarr-oidc-credentials
+          existingSecretKey: client_id
+        clientSecret:
+          existingSecret: recyclarr-oidc-credentials
+          existingSecretKey: client_secret
+        redirectUrl: https://recyclarr.${SECRET_DOMAIN}/api/v1/auth/oidc/callback
+        autoRedirect: true
+    httpRoute:
+      enabled: true
+      parentRefs:
+      - name: internal
+        namespace: network
+        sectionName: https
+      hostnames:
+      - recyclarr.${SECRET_DOMAIN}
     configs:
       existingConfigMap: recyclarr-configmap
     settings:

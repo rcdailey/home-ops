@@ -9,6 +9,9 @@ spec:
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
+  # Dev chart from the master branch, for the web UI before it ships in a release. The tag moves
+  # with every master push. Return to oci://ghcr.io/recyclarr/charts/recyclarr once a release
+  # includes the web UI.
   ref:
-    tag: 9.0.0
-  url: oci://ghcr.io/recyclarr/charts/recyclarr
+    tag: 0.0.0-master
+  url: oci://ghcr.io/recyclarr/charts-dev/recyclarr
