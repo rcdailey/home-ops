@@ -19,6 +19,7 @@ Commands (run inside the container with `mock <command>`):
   layout             print {disk: {path: bytes}} for every file under media/ as JSON
   parity on|off      start or end a fake parity check
   fill DISK GIB      add a filler file of the scenario size GIB to a disk
+  leave DISK GIB     add a filler file that leaves only GIB (scenario size) free on a disk
 """
 
 import json
@@ -233,6 +234,12 @@ def fill(disk: str, gib: str) -> None:
     allocate(Path("/mnt") / disk / "filler" / f"{time.time_ns()}.bin", float(gib))
 
 
+def leave(disk: str, gib: str) -> None:
+    stats = os.statvfs(Path("/mnt") / disk)
+    free = stats.f_bavail * stats.f_frsize / MIB
+    fill(disk, str(free - float(gib)))
+
+
 def main() -> None:
     commands = {
         "start": start,
@@ -240,6 +247,7 @@ def main() -> None:
         "layout": layout,
         "parity": parity,
         "fill": fill,
+        "leave": leave,
     }
     command, *args = sys.argv[1:]
     commands[command](*args)

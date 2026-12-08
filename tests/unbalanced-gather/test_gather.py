@@ -16,7 +16,7 @@ import os
 import subprocess
 import sys
 from collections.abc import Callable, Iterator
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -56,9 +56,8 @@ def movie(folder: str, **parts: dict[str, float]) -> dict[str, Any]:
 
 
 def window_end(seconds: float) -> str:
-    return (datetime.now().astimezone() + timedelta(seconds=seconds)).strftime(
-        "%H:%M:%S"
-    )
+    """WINDOW_END for the gather service, which runs with TZ=UTC."""
+    return (datetime.now(UTC) + timedelta(seconds=seconds)).strftime("%H:%M:%S")
 
 
 class Array:
@@ -94,6 +93,17 @@ class Array:
         result = self.compose("run", "--rm", *options, "gather")
         events = [json.loads(line) for line in result.stdout.splitlines() if line]
         return result.returncode, events
+
+    def start_job(self, **env: str) -> subprocess.Popen[str]:
+        options = [f"--env={key}={value}" for key, value in env.items()]
+        return subprocess.Popen(
+            ["docker", "compose", "run", "--rm", *options, "gather"],
+            cwd=HERE,
+            env=self.env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        )
 
     def mock(self, *args: str) -> str:
         result = self.compose("exec", "unbalanced", "mock", *args)
@@ -274,6 +284,106 @@ def test_preconditions_skip_the_night_or_fail_the_run(array):
     finally:
         api.command("stop")
         api.wait_idle(0.5)
+
+
+MOVE = {
+    "disks": {
+        "disk1": disk("Y1", 3500, YOUNG),
+        "disk2": disk("M1", 5000, MID),
+        "disk3": disk("O1", 5000, OLD),
+    },
+    "items": [
+        series("media/tv/Mover", "ended", disk2={"S1": 30}, disk3={"S2": 30}),
+    ],
+}
+SLOW = ["-X", "--bwlimit=1000"]
+
+
+def item_files(layout: dict[str, dict[str, int]]) -> list[tuple[str, str, int]]:
+    """(disk, path, bytes) of every file of the MOVE item."""
+    return sorted(
+        (name, path, size)
+        for name, files in layout.items()
+        for path, size in files.items()
+        if path.startswith("media/tv/Mover/")
+    )
+
+
+def intact(before: list[tuple[str, str, int]], after: list[tuple[str, str, int]]):
+    """Every original file exists exactly once, at full size, wherever it is now."""
+    return sorted((p, s) for _, p, s in before) == sorted((p, s) for _, p, s in after)
+
+
+def test_move_gathers_item_onto_one_disk(array):
+    seeded = array(MOVE)
+    before = item_files(seeded.layout())
+    code, events = seeded.run(DRY_RUN="false")
+    assert code == 0, events
+    planned = of(events, "item_planned")[0]
+    # Mock files are root-owned 644, which Unbalanced warns about; the gather still runs.
+    assert sum(planned["permission_warnings"].values()) > 0
+    assert of(events, "item_done")[0]["target"] == "/mnt/disk1"
+    after = item_files(seeded.layout())
+    assert intact(before, after)
+    assert {name for name, _, _ in after} == {"disk1"}
+    assert of(events, "rsync_args_updated")[0]["current"] == ["-X", "--no-partial"]
+
+
+def test_window_end_stops_and_next_run_resumes_on_saved_disk(array):
+    seeded = array(MOVE)
+    seeded.api().call("PUT", "/config/rsyncArgs", SLOW)
+    before = item_files(seeded.layout())
+
+    code, events = seeded.run(DRY_RUN="false", WINDOW_END=window_end(30))
+    assert code == 0, events
+    assert of(events, "item_stopped")[0]["target"] == "/mnt/disk1"
+    # A stopped copy leaves no truncated file behind.
+    assert intact(before, item_files(seeded.layout()))
+
+    code, events = seeded.run(DRY_RUN="false")
+    assert code == 0, events
+    assert of(events, "item_resumed")[0]["target"] == "/mnt/disk1"
+    assert of(events, "item_done")[0]["target"] == "/mnt/disk1"
+    after = item_files(seeded.layout())
+    assert intact(before, after)
+    assert {name for name, _, _ in after} == {"disk1"}
+
+
+def test_saved_target_that_no_longer_fits_goes_to_manual_list(array):
+    seeded = array(MOVE)
+    seeded.api().call("PUT", "/config/rsyncArgs", SLOW)
+    before = item_files(seeded.layout())
+    code, events = seeded.run(DRY_RUN="false", WINDOW_END=window_end(30))
+    assert of(events, "item_stopped"), events
+
+    seeded.mock("leave", "disk1", "1000")
+    code, events = seeded.run(DRY_RUN="false")
+    assert code == 0, events
+    assert [(e["item"], e["reason"]) for e in of(events, "item_manual")] == [
+        ("media/tv/Mover", "target_full")
+    ]
+    assert not of(events, "item_planned")
+    assert intact(before, item_files(seeded.layout()))
+
+
+def test_failed_copy_goes_to_manual_list_and_keeps_source(array):
+    seeded = array(MOVE)
+    seeded.api().call("PUT", "/config/rsyncArgs", SLOW)
+    before = item_files(seeded.layout())
+    job = seeded.start_job(DRY_RUN="false")
+    assert job.stdout
+    events: Events = []
+    for line in job.stdout:
+        events.append(json.loads(line))
+        if events[-1]["event"] == "item_planned":
+            # The target fills up while the copy runs.
+            seeded.mock("leave", "disk1", "5")
+    assert job.wait() == 0, events
+    manual = of(events, "item_manual")
+    assert [(e["item"], e["reason"]) for e in manual] == [
+        ("media/tv/Mover", "copy_failed")
+    ]
+    assert intact(before, item_files(seeded.layout()))
 
 
 if __name__ == "__main__":

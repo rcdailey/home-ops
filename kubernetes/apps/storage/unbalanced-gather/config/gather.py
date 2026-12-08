@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from websockets.exceptions import WebSocketException
 from websockets.sync.client import connect
 from websockets.typing import Origin
 
@@ -45,6 +46,15 @@ INSTANCES = (
 UNITS = {"K": 1024, "M": 1024**2, "G": 1024**3, "T": 1024**4}
 # Unbalanced's state.status while no plan or move is running.
 IDLE = 0
+# Unbalanced's command statuses in an operation's history.
+COMMAND_FLAGGED = 2
+COMMAND_STOPPED = 3
+STOPPED_BY_USER = "stopped by the user"
+# Polls that may see Unbalanced idle after a move command before the move counts as not started.
+MOVE_START_POLLS = 10
+# rsync deletes an interrupted file instead of leaving it truncated on the target, where Unraid's
+# shared folder could show it instead of the intact source.
+NO_PARTIAL = "--no-partial"
 
 
 class RunFailed(Exception):
@@ -182,6 +192,33 @@ class Unbalanced:
                 self.command("stop")
                 self.wait_idle(poll)
                 return None
+
+    def move(
+        self, plan_id: str, target: str, window_end: datetime, poll: float
+    ) -> tuple[dict[str, Any], bool]:
+        """Runs a planned gather to the target disk, stopping it at the window end.
+
+        Returns the finished operation from Unbalanced's history, with each command's status, and
+        whether the job stopped it.
+        """
+        known = set(self.call("GET", "/history")["order"])
+        self.command("gather:move", {"planID": plan_id, "target": target})
+        stopped = False
+        idle_without_operation = 0
+        while True:
+            time.sleep(poll)
+            idle = self.status() == IDLE
+            history = self.call("GET", "/history")
+            new = [entry for entry in history["order"] if entry not in known]
+            if idle and new:
+                return history["items"][new[0]], stopped
+            if idle:
+                idle_without_operation += 1
+                if idle_without_operation >= MOVE_START_POLLS:
+                    raise RunFailed(f"Unbalanced did not start the move to {target}")
+            elif not stopped and datetime.now().astimezone() >= window_end:
+                self.command("stop")
+                stopped = True
 
     def wait_idle(self, poll: float) -> None:
         while self.status() != IDLE:
@@ -391,8 +428,19 @@ class Run:
         if not self.config.dry_run and settings["dryRun"]:
             log("night_skipped", reason="unbalanced_dry_run")
             return False
+        self.ensure_no_partial(settings["rsyncArgs"])
         self.disks = {d["path"]: d for d in storage["disks"] if d["type"] == "Data"}
         return True
+
+    def ensure_no_partial(self, rsync_args: list[str]) -> None:
+        if NO_PARTIAL in rsync_args:
+            return
+        updated = [*rsync_args, NO_PARTIAL]
+        if self.config.dry_run:
+            log("rsync_args_missing", current=rsync_args, required=updated)
+            return
+        self.client.call("PUT", "/config/rsyncArgs", updated)
+        log("rsync_args_updated", previous=rsync_args, current=updated)
 
     def airing_targets(self) -> set[str]:
         return self.state.airing_targets() | self.dry_run_airing
@@ -414,23 +462,40 @@ class Run:
                 break
         log("night_finished", open_items=len(self.state.open_items()))
 
+    def data_disks_holding(self, item: Item) -> list[str] | None:
+        """Data disk paths holding part of the item; None while a part is on a pool."""
+        names = {disk["name"]: path for path, disk in self.disks.items()}
+        located = self.client.locate(item.folder)
+        if any(disk not in names for disk in located):
+            return None
+        return [names[disk] for disk in located]
+
+    def manual(self, item: Item, reason: str, **details: Any) -> bool:
+        self.state.update(item, state="manual", reason=reason)
+        log(
+            "item_manual",
+            item=item.folder,
+            reason=reason,
+            target=item.target,
+            **details,
+        )
+        return True
+
     def process(self, item: Item) -> bool:
         """Handles one item; False when the window ended."""
-        located = self.client.locate(item.folder)
-        names = {d["name"] for d in self.disks.values()}
-        if any(disk not in names for disk in located):
+        holding = self.data_disks_holding(item)
+        if holding is None:
             log("item_waiting", item=item.folder, reason="part_on_pool")
+            return True
+        if item.target and holding == [item.target]:
+            self.state.update(item, state="done")
+            log("item_done", item=item.folder, target=item.target)
             return True
         plan = self.client.plan(
             item.folder, self.config.window_end, self.config.poll_seconds
         )
         if plan is None:
             return False
-        details = plan["plan"]
-        issues = {
-            k: details[k]
-            for k in ("ownerIssue", "groupIssue", "folderIssue", "fileIssue")
-        }
         found = candidates(
             plan,
             item,
@@ -440,20 +505,22 @@ class Run:
             self.airing_targets(),
             self.reserved,
         )
-        target = choose(found)
+        target = self.saved_target(item, found) if item.target else choose(found)
         if target is None:
-            self.state.update(item, state="manual", reason="no_target")
-            log("item_manual", item=item.folder, reason="no_target")
-            return True
+            return self.manual(item, "target_full" if item.target else "no_target")
+        details = plan["plan"]
         log(
-            "item_planned",
+            "item_resumed" if item.target else "item_planned",
             item=item.folder,
             group=item.group,
             target=target.path,
             copy_bytes=target.copy,
             free_after=target.free_after,
             age_group=target.age_group,
-            permission_warnings=issues,
+            permission_warnings={
+                key: details[key]
+                for key in ("ownerIssue", "groupIssue", "folderIssue", "fileIssue")
+            },
             dry_run=self.config.dry_run,
         )
         if self.config.dry_run:
@@ -462,7 +529,51 @@ class Run:
                 self.dry_run_airing.add(target.path)
             return True
         self.state.update(item, state="in_progress", target=target.path)
-        return True
+        return self.move(item, plan["id"])
+
+    @staticmethod
+    def saved_target(item: Item, found: list[Candidate]) -> Candidate | None:
+        """The item's saved target if it still qualifies; a saved target is never replaced."""
+        for candidate in found:
+            if (
+                candidate.path == item.target
+                and candidate.free_after >= candidate.minimum
+            ):
+                return candidate
+        return None
+
+    def move(self, item: Item, plan_id: str) -> bool:
+        assert item.target
+        operation, stopped = self.client.move(
+            plan_id, item.target, self.config.window_end, self.config.poll_seconds
+        )
+        commands = operation["commands"]
+        if stopped and any(c["reason"] == STOPPED_BY_USER for c in commands):
+            log("item_stopped", item=item.folder, target=item.target)
+            return False
+        flagged = [c["entry"] for c in commands if c["status"] == COMMAND_FLAGGED]
+        if flagged:
+            self.manual(item, "copy_flagged", entries=flagged)
+            return not stopped
+        failed = [
+            {"entry": c["entry"], "reason": c["reason"]}
+            for c in commands
+            if c["status"] == COMMAND_STOPPED
+        ]
+        if failed:
+            self.manual(item, "copy_failed", entries=failed)
+            return not stopped
+        if self.data_disks_holding(item) == [item.target]:
+            self.state.update(item, state="done")
+            log("item_done", item=item.folder, target=item.target)
+            return not stopped
+        # Something appeared outside the target during the move; retry once on the next pass.
+        self.state.update(item, attempts=item.attempts + 1)
+        if item.attempts >= 2:
+            self.manual(item, "still_split")
+        else:
+            log("item_incomplete", item=item.folder, target=item.target)
+        return not stopped
 
 
 def main() -> None:
@@ -474,7 +585,7 @@ def main() -> None:
     )
     try:
         Run(config).run()
-    except (RunFailed, OSError, KeyError, ValueError) as error:
+    except (RunFailed, OSError, KeyError, ValueError, WebSocketException) as error:
         log("run_failed", error=f"{type(error).__name__}: {error}")
         sys.exit(1)
 
