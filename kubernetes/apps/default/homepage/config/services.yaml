@@ -78,6 +78,11 @@
       href: https://radarr-anime.${SECRET_DOMAIN}/
       siteMonitor: http://radarr-anime.media:7878
 
+  - Recyclarr:
+      icon: recyclarr
+      href: https://recyclarr.${SECRET_DOMAIN}/
+      siteMonitor: http://recyclarr.media:7983/readyz
+
   - Prowlarr:
       icon: prowlarr
       href: https://prowlarr.${SECRET_DOMAIN}/

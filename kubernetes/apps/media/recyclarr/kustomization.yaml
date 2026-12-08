@@ -8,6 +8,7 @@ resources:
 - ./externalsecret.yaml
 - ./helmrelease.yaml
 - ./ocirepository.yaml
+- ./oidcclient.yaml
 - ./pvc.yaml
 configMapGenerator:
 - name: recyclarr-configmap
