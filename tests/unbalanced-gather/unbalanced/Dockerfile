@@ -13,7 +13,7 @@ RUN apt-get update \
     && curl -fsSL "$RELEASES/$UNBALANCED_VERSION/unbalanced-$UNBALANCED_VERSION.tgz" \
     | tar -xz -C /usr/local/emhttp/plugins
 
-COPY mock.py /usr/local/bin/mock
+COPY --chmod=755 mock.py /usr/local/bin/mock
 
-ENTRYPOINT ["python", "/usr/local/bin/mock"]
+ENTRYPOINT ["mock"]
 CMD ["start"]
