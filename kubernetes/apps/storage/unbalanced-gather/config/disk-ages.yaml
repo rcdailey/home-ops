@@ -1,0 +1,18 @@
+---
+# Power-on hours of Nezuko's data disks by serial, from /var/local/emhttp/smart/<disk> on the read
+# date. The job adds the time since then; a serial missing here counts as a new disk, so a
+# replacement needs no entry.
+ST14000NM001G-2KJ103_ZTM0EX11: {power_on_hours: 37090, read: 2026-12-08}
+ST14000NM001G-2KJ103_ZLW2DL1X: {power_on_hours: 37078, read: 2026-12-08}
+ST14000NM001G-2KJ103_ZTM0EC1N: {power_on_hours: 37078, read: 2026-12-08}
+WDC_WD200EDGZ-11CMXA0_PPG199EK: {power_on_hours: 15664, read: 2026-12-08}
+WDC_WD140EDGZ-11B2DA2_2BHTAMRN: {power_on_hours: 43987, read: 2026-12-08}
+WDC_WD100EMAZ-00WJTA0_2YJ3PD0D: {power_on_hours: 70626, read: 2026-12-08}
+WDC_WD100EMAZ-00WJTA0_2YJ3KVVD: {power_on_hours: 70648, read: 2026-12-08}
+WDC_WD101EFAX-68LDBN0_VCHA9EDP: {power_on_hours: 51451, read: 2026-12-08}
+WDC_WD101EFAX-68LDBN0_VCHD3GHN: {power_on_hours: 51624, read: 2026-12-08}
+WDC_WD140EDGZ-11B2DA2_2CHEJYTP: {power_on_hours: 44089, read: 2026-12-08}
+WDC_WD140EDGZ-11B2DA2_2BG344YD: {power_on_hours: 37077, read: 2026-12-08}
+WDC_WD200EDGZ-11B9PA0_2TGR29NF: {power_on_hours: 17777, read: 2026-12-08}
+WDC_WD200EDGZ-11B9PA0_2TJWGYRU: {power_on_hours: 8701, read: 2026-12-08}
+WDC_WD200EDGZ-11B9PA0_1QHT2RSX: {power_on_hours: 8701, read: 2026-12-08}
