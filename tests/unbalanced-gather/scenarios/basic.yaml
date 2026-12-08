@@ -1,0 +1,40 @@
+---
+# Small array for trying gathers by hand. Sizes are real GiB; the fake disks hold them as MiB.
+ages_read: 2026-12-08
+disks:
+  disk1: {serial: MOCK_MID_1, hours: 37000, free: 5000}
+  disk2: {serial: MOCK_MID_2, hours: 37000, free: 5000}
+  disk3: {serial: MOCK_OLD_1, hours: 70000, free: 4000}
+  disk4: {serial: MOCK_YOUNG_1, hours: 15000, free: 7000}
+  disk5: {serial: MOCK_YOUNG_2, hours: 8700, free: 7000}
+  disk6: {serial: MOCK_OLD_2, hours: 70000, free: 4000}
+items:
+- folder: media/tv/Airing Show (2020)
+  instance: sonarr
+  status: continuing
+  parts:
+    disk1: {Season 01: 40, Season 02: 30}
+    disk3: {Season 03: 50}
+    disk6: {Season 04: 20}
+- folder: media/tv/Ended Show (2005)
+  instance: sonarr
+  status: ended
+  parts:
+    disk2: {Season 01: 60}
+    disk3: {Season 02: 60}
+- folder: media/anime/Airing Anime (2018)
+  instance: sonarr-anime
+  status: continuing
+  parts:
+    disk4: {Season 01: 30}
+    disk2: {Season 02: 10}
+- folder: media/tv/Whole Show (2010)
+  instance: sonarr
+  status: ended
+  parts:
+    disk5: {Season 01: 25}
+- folder: media/movies/Split Movie (2021)
+  instance: radarr
+  parts:
+    disk1: {Movie: 40}
+    disk2: {Subs: 1}

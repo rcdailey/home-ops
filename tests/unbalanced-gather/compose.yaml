@@ -1,0 +1,36 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/compose-spec/compose-spec/master/schema/compose-spec.json
+# Fake Nezuko array running the real Unbalanced program; see unbalanced/mock.py and
+# docs/runbooks/unbalanced-gather.md. Web UI: http://localhost:7090 (user admin, MOCK_PASSWORD).
+name: unbalanced-gather
+
+services:
+  unbalanced:
+    build: ./unbalanced
+    # mock.py mounts one size-limited tmpfs per fake disk, which needs mount rights.
+    cap_add: [SYS_ADMIN]
+    security_opt: ['apparmor:unconfined']
+    environment:
+      SCENARIO: ${SCENARIO:-basic}
+      MOCK_PASSWORD: &password mock-password-0123456789
+      AUTH_ENABLED: "true"
+      DRY_RUN: "false"
+    volumes:
+    - ./scenarios:/scenarios:ro
+    - fixtures:/fixtures
+    ports: ['127.0.0.1:7090:7090']
+    healthcheck:
+      test: [CMD, python, /usr/local/bin/mock, ready]
+      interval: 1s
+      retries: 30
+
+  arr:
+    image: docker.io/library/python:3.15.2-slim
+    command: [python, -m, http.server, "8000", --directory, /fixtures/arr]
+    volumes:
+    - fixtures:/fixtures:ro
+    depends_on:
+      unbalanced: {condition: service_healthy}
+
+volumes:
+  fixtures:
