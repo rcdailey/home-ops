@@ -1,0 +1,376 @@
+---
+# Nezuko's 14 data disks (free space, serials, power-on hours) and the 20 most scattered airing
+# shows, as measured on 2026-12-06 and 2026-12-08. Each disk's share of a show is one synthetic
+# season folder; 0.2 marks a disk that held only a near-empty folder. Uses about 7GiB of RAM.
+ages_read: 2026-12-08
+disks:
+  disk1: {serial: ST14000NM001G-2KJ103_ZTM0EX11, hours: 37090, free: 6114}
+  disk2: {serial: ST14000NM001G-2KJ103_ZLW2DL1X, hours: 37078, free: 7192}
+  disk3: {serial: ST14000NM001G-2KJ103_ZTM0EC1N, hours: 37078, free: 6467}
+  disk4: {serial: WDC_WD200EDGZ-11CMXA0_PPG199EK, hours: 15664, free: 7583}
+  disk5: {serial: WDC_WD140EDGZ-11B2DA2_2BHTAMRN, hours: 43987, free: 6712}
+  disk6: {serial: WDC_WD100EMAZ-00WJTA0_2YJ3PD0D, hours: 70626, free: 5254}
+  disk7: {serial: WDC_WD100EMAZ-00WJTA0_2YJ3KVVD, hours: 70648, free: 5365}
+  disk8: {serial: WDC_WD101EFAX-68LDBN0_VCHA9EDP, hours: 51451, free: 5176}
+  disk9: {serial: WDC_WD101EFAX-68LDBN0_VCHD3GHN, hours: 51624, free: 5464}
+  disk10: {serial: WDC_WD140EDGZ-11B2DA2_2CHEJYTP, hours: 44089, free: 7539}
+  disk11: {serial: WDC_WD140EDGZ-11B2DA2_2BG344YD, hours: 37077, free: 6747}
+  disk12: {serial: WDC_WD200EDGZ-11B9PA0_2TGR29NF, hours: 17777, free: 7493}
+  disk13: {serial: WDC_WD200EDGZ-11B9PA0_2TJWGYRU, hours: 8701, free: 7449}
+  disk14: {serial: WDC_WD200EDGZ-11B9PA0_1QHT2RSX, hours: 8701, free: 7465}
+items:
+- folder: media/anime/One Piece (1999)
+  instance: sonarr-anime
+  status: continuing
+  parts:
+    disk1: {Season 01: 98}
+    disk2: {Season 02: 176}
+    disk3: {Season 03: 85}
+    disk4: {Season 04: 279}
+    disk5: {Season 05: 90}
+    disk6: {Season 06: 147}
+    disk7: {Season 07: 60}
+    disk8: {Season 08: 88}
+    disk9: {Season 09: 58}
+    disk10: {Season 10: 51}
+    disk11: {Season 11: 74}
+    disk12: {Season 12: 378}
+    disk13: {Season 13: 13}
+    disk14: {Season 14: 21}
+- folder: media/tv/Criminal Minds (2005) [imdb-tt0452046]
+  instance: sonarr
+  status: continuing
+  parts:
+    disk1: {Season 01: 74}
+    disk2: {Season 02: 87}
+    disk3: {Season 03: 75}
+    disk4: {Season 04: 114}
+    disk5: {Season 05: 13}
+    disk6: {Season 06: 20}
+    disk7: {Season 07: 17}
+    disk8: {Season 08: 15}
+    disk9: {Season 09: 20}
+    disk10: {Season 10: 7}
+    disk11: {Season 11: 2}
+    disk12: {Season 12: 7}
+    disk13: {Season 13: 6}
+    disk14: {Season 14: 24}
+- folder: media/tv/Tribunal Justice (2023) [imdb-tt19862726]
+  instance: sonarr
+  status: continuing
+  parts:
+    disk1: {Season 01: 11}
+    disk2: {Season 02: 13}
+    disk3: {Season 03: 24}
+    disk4: {Season 04: 54}
+    disk5: {Season 05: 25}
+    disk6: {Season 06: 6}
+    disk7: {Season 07: 1}
+    disk8: {Season 08: 12}
+    disk9: {Season 09: 7}
+    disk10: {Season 10: 37}
+    disk11: {Season 11: 69}
+    disk12: {Season 12: 83}
+    disk13: {Season 13: 49}
+    disk14: {Season 14: 80}
+- folder: media/anime/That Time I Got Reincarnated as a Slime (2018)
+  instance: sonarr-anime
+  status: continuing
+  parts:
+    disk1: {Season 01: 0.2}
+    disk2: {Season 02: 73}
+    disk3: {Season 03: 3}
+    disk4: {Season 04: 4}
+    disk5: {Season 05: 0.2}
+    disk6: {Season 06: 0.2}
+    disk7: {Season 07: 0.2}
+    disk8: {Season 08: 0.2}
+    disk9: {Season 09: 3}
+    disk10: {Season 10: 44}
+    disk11: {Season 11: 43}
+    disk12: {Season 12: 45}
+    disk13: {Season 13: 22}
+    disk14: {Season 14: 159}
+- folder: media/anime/SPY x FAMILY (2022)
+  instance: sonarr-anime
+  status: continuing
+  parts:
+    disk1: {Season 01: 0.2}
+    disk2: {Season 02: 0.2}
+    disk3: {Season 03: 0.2}
+    disk4: {Season 04: 82}
+    disk5: {Season 05: 1}
+    disk6: {Season 06: 0.2}
+    disk7: {Season 07: 0.2}
+    disk8: {Season 08: 0.2}
+    disk9: {Season 09: 0.2}
+    disk10: {Season 10: 82}
+    disk11: {Season 11: 20}
+    disk12: {Season 12: 62}
+    disk13: {Season 13: 78}
+    disk14: {Season 14: 0.2}
+- folder: media/tv/Law & Order - Special Victims Unit (1999) [imdb-tt0203259]
+  instance: sonarr
+  status: continuing
+  parts:
+    disk1: {Season 01: 11}
+    disk2: {Season 02: 11}
+    disk3: {Season 03: 19}
+    disk4: {Season 04: 24}
+    disk5: {Season 05: 36}
+    disk6: {Season 06: 5}
+    disk7: {Season 07: 14}
+    disk8: {Season 08: 2}
+    disk9: {Season 09: 2}
+    disk10: {Season 10: 2}
+    disk11: {Season 11: 8}
+    disk12: {Season 12: 8}
+    disk13: {Season 13: 43}
+    disk14: {Season 14: 108}
+- folder: media/tv/Invasion (2021) [imdb-tt9737326]
+  instance: sonarr
+  status: continuing
+  parts:
+    disk1: {Season 01: 28}
+    disk2: {Season 02: 8}
+    disk3: {Season 03: 26}
+    disk4: {Season 04: 41}
+    disk5: {Season 05: 8}
+    disk6: {Season 06: 24}
+    disk7: {Season 07: 17}
+    disk8: {Season 08: 46}
+    disk9: {Season 09: 9}
+    disk10: {Season 10: 7}
+    disk11: {Season 11: 7}
+    disk12: {Season 12: 15}
+    disk13: {Season 13: 8}
+    disk14: {Season 14: 7}
+- folder: media/tv/Futurama (1999) [imdb-tt0149460]
+  instance: sonarr
+  status: continuing
+  parts:
+    disk1: {Season 01: 33}
+    disk2: {Season 02: 32}
+    disk3: {Season 03: 32}
+    disk4: {Season 04: 42}
+    disk5: {Season 05: 14}
+    disk6: {Season 06: 8}
+    disk7: {Season 07: 8}
+    disk8: {Season 08: 3}
+    disk9: {Season 09: 6}
+    disk10: {Season 10: 20}
+    disk11: {Season 11: 10}
+    disk12: {Season 12: 4}
+    disk13: {Season 13: 10}
+    disk14: {Season 14: 2}
+- folder: media/tv/South Park (1997) [imdb-tt0121955]
+  instance: sonarr
+  status: continuing
+  parts:
+    disk1: {Season 01: 0.2}
+    disk2: {Season 02: 0.2}
+    disk3: {Season 03: 0.2}
+    disk4: {Season 04: 22}
+    disk5: {Season 05: 0.2}
+    disk6: {Season 06: 0.2}
+    disk7: {Season 07: 0.2}
+    disk8: {Season 08: 0.2}
+    disk9: {Season 09: 0.2}
+    disk10: {Season 10: 19}
+    disk11: {Season 11: 4}
+    disk12: {Season 12: 115}
+    disk13: {Season 13: 5}
+    disk14: {Season 14: 22}
+- folder: media/anime/Solo Leveling
+  instance: sonarr-anime
+  status: continuing
+  parts:
+    disk1: {Season 01: 0.2}
+    disk2: {Season 02: 0.2}
+    disk3: {Season 03: 0.2}
+    disk4: {Season 04: 0.2}
+    disk5: {Season 05: 0.2}
+    disk6: {Season 06: 0.2}
+    disk7: {Season 07: 0.2}
+    disk8: {Season 08: 0.2}
+    disk9: {Season 09: 0.2}
+    disk10: {Season 10: 26}
+    disk11: {Season 11: 13}
+    disk12: {Season 12: 32}
+    disk13: {Season 13: 19}
+    disk14: {Season 14: 72}
+- folder: media/anime/Jujutsu Kaisen (2020)
+  instance: sonarr-anime
+  status: continuing
+  parts:
+    disk1: {Season 01: 0.2}
+    disk2: {Season 02: 0.2}
+    disk3: {Season 03: 17}
+    disk4: {Season 04: 38}
+    disk5: {Season 05: 0.2}
+    disk6: {Season 06: 0.2}
+    disk7: {Season 07: 0.2}
+    disk8: {Season 08: 0.2}
+    disk9: {Season 09: 37}
+    disk10: {Season 10: 14}
+    disk11: {Season 11: 9}
+    disk12: {Season 12: 21}
+    disk13: {Season 13: 8}
+    disk14: {Season 14: 8}
+- folder: media/tv/Fargo (2014) [imdb-tt2802850]
+  instance: sonarr
+  status: continuing
+  parts:
+    disk1: {Season 01: 11}
+    disk2: {Season 02: 9}
+    disk3: {Season 03: 15}
+    disk4: {Season 04: 16}
+    disk5: {Season 05: 13}
+    disk6: {Season 06: 14}
+    disk7: {Season 07: 13}
+    disk8: {Season 08: 11}
+    disk9: {Season 09: 12}
+    disk10: {Season 10: 0.2}
+    disk11: {Season 11: 2}
+    disk12: {Season 12: 0.2}
+    disk13: {Season 13: 10}
+    disk14: {Season 14: 10}
+- folder: media/anime/Oshi no Ko (2023)
+  instance: sonarr-anime
+  status: continuing
+  parts:
+    disk1: {Season 01: 6}
+    disk2: {Season 02: 6}
+    disk3: {Season 03: 0.2}
+    disk4: {Season 04: 33}
+    disk5: {Season 05: 4}
+    disk6: {Season 06: 0.2}
+    disk7: {Season 07: 4}
+    disk8: {Season 08: 0.2}
+    disk9: {Season 09: 6}
+    disk10: {Season 10: 20}
+    disk11: {Season 11: 20}
+    disk12: {Season 12: 14}
+    disk13: {Season 13: 18}
+    disk14: {Season 14: 0.2}
+- folder: media/tv/American Horror Story (2011) [imdb-tt1844624]
+  instance: sonarr
+  status: continuing
+  parts:
+    disk1: {Season 01: 0.2}
+    disk2: {Season 02: 0.2}
+    disk3: {Season 03: 0.2}
+    disk4: {Season 04: 3}
+    disk5: {Season 05: 26}
+    disk6: {Season 06: 0.2}
+    disk7: {Season 07: 0.2}
+    disk8: {Season 08: 0.2}
+    disk9: {Season 09: 0.2}
+    disk10: {Season 10: 0.2}
+    disk11: {Season 11: 0.2}
+    disk12: {Season 12: 0.2}
+    disk13: {Season 13: 38}
+    disk14: {Season 14: 51}
+- folder: media/anime/Mission - Yozakura Family (2024) {imdb-tt31131310}
+  instance: sonarr-anime
+  status: continuing
+  parts:
+    disk1: {Season 01: 1}
+    disk2: {Season 02: 2}
+    disk3: {Season 03: 2}
+    disk4: {Season 04: 5}
+    disk5: {Season 05: 1}
+    disk6: {Season 06: 0.2}
+    disk7: {Season 07: 0.2}
+    disk8: {Season 08: 0.2}
+    disk9: {Season 09: 2}
+    disk10: {Season 10: 0.2}
+    disk11: {Season 11: 0.2}
+    disk12: {Season 12: 6}
+    disk13: {Season 13: 10}
+    disk14: {Season 14: 3}
+- folder: media/tv/Grey's Anatomy (2005) [imdb-tt0413573]
+  instance: sonarr
+  status: continuing
+  parts:
+    disk1: {Season 01: 78}
+    disk2: {Season 02: 76}
+    disk3: {Season 03: 89}
+    disk4: {Season 04: 116}
+    disk5: {Season 05: 31}
+    disk6: {Season 06: 12}
+    disk7: {Season 07: 18}
+    disk8: {Season 08: 10}
+    disk9: {Season 09: 20}
+    disk11: {Season 10: 1}
+    disk12: {Season 11: 8}
+    disk13: {Season 12: 20}
+    disk14: {Season 13: 40}
+- folder: media/anime/Re - ZERO, Starting Life in Another World (2016)
+  instance: sonarr-anime
+  status: continuing
+  parts:
+    disk1: {Season 01: 1}
+    disk2: {Season 02: 73}
+    disk3: {Season 03: 0.2}
+    disk4: {Season 04: 24}
+    disk5: {Season 05: 0.2}
+    disk6: {Season 06: 0.2}
+    disk7: {Season 07: 0.2}
+    disk9: {Season 08: 0.2}
+    disk10: {Season 09: 28}
+    disk11: {Season 10: 49}
+    disk12: {Season 11: 45}
+    disk13: {Season 12: 19}
+    disk14: {Season 13: 45}
+- folder: media/anime/Arifureta - From Commonplace to World's Strongest (2019)
+  instance: sonarr-anime
+  status: continuing
+  parts:
+    disk1: {Season 01: 1}
+    disk2: {Season 02: 0.2}
+    disk3: {Season 03: 0.2}
+    disk4: {Season 04: 27}
+    disk5: {Season 05: 0.2}
+    disk6: {Season 06: 0.2}
+    disk7: {Season 07: 0.2}
+    disk9: {Season 08: 0.2}
+    disk10: {Season 09: 20}
+    disk11: {Season 10: 13}
+    disk12: {Season 11: 20}
+    disk13: {Season 12: 101}
+    disk14: {Season 13: 88}
+- folder: media/anime/Date A Live (2013)
+  instance: sonarr-anime
+  status: continuing
+  parts:
+    disk1: {Season 01: 21}
+    disk2: {Season 02: 0.2}
+    disk3: {Season 03: 0.2}
+    disk4: {Season 04: 0.2}
+    disk5: {Season 05: 0.2}
+    disk7: {Season 06: 0.2}
+    disk8: {Season 07: 0.2}
+    disk9: {Season 08: 0.2}
+    disk10: {Season 09: 39}
+    disk11: {Season 10: 46}
+    disk12: {Season 11: 74}
+    disk13: {Season 12: 37}
+    disk14: {Season 13: 50}
+- folder: media/tv/House of the Dragon (2022) [imdb-tt11198330]
+  instance: sonarr
+  status: continuing
+  parts:
+    disk1: {Season 01: 8}
+    disk2: {Season 02: 19}
+    disk3: {Season 03: 0.2}
+    disk4: {Season 04: 10}
+    disk5: {Season 05: 9}
+    disk6: {Season 06: 10}
+    disk8: {Season 07: 19}
+    disk9: {Season 08: 0.2}
+    disk10: {Season 09: 32}
+    disk11: {Season 10: 28}
+    disk12: {Season 11: 43}
+    disk13: {Season 12: 45}
+    disk14: {Season 13: 13}
