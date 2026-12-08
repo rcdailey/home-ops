@@ -11,3 +11,4 @@ resources:
 - ./garage-instance/ks.yaml
 - ./kopiur/ks.yaml
 - ./kopiur-repository/ks.yaml
+- ./unbalanced-gather/ks.yaml

@@ -61,9 +61,14 @@ class RunFailed(Exception):
     """An error that ends the run; logged as run_failed."""
 
 
+# Events that need attention; the cluster's log alerts match these.
+LEVELS = {"run_failed": "error", "item_manual": "warn", "rsync_args_updated": "warn"}
+
+
 def log(event: str, **fields: Any) -> None:
     record = {
         "time": datetime.now(UTC).isoformat(timespec="seconds"),
+        "level": LEVELS.get(event, "info"),
         "event": event,
         **fields,
     }
@@ -577,13 +582,13 @@ class Run:
 
 
 def main() -> None:
-    config = Config.from_env()
-    log(
-        "night_started",
-        dry_run=config.dry_run,
-        window_end=config.window_end.isoformat(),
-    )
     try:
+        config = Config.from_env()
+        log(
+            "night_started",
+            dry_run=config.dry_run,
+            window_end=config.window_end.isoformat(),
+        )
         Run(config).run()
     except (RunFailed, OSError, KeyError, ValueError, WebSocketException) as error:
         log("run_failed", error=f"{type(error).__name__}: {error}")

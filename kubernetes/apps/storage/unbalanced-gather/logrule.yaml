@@ -1,0 +1,33 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/operator.victoriametrics.com/vmrule_v1beta1.json
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: unbalanced-gather-logs
+  labels:
+    observability.home-ops/datasource: logs
+spec:
+  groups:
+  - name: unbalanced-gather
+    type: vlogs
+    interval: 5m
+    rules:
+    - alert: UnbalancedGatherFailed
+      expr: |-
+        _time:1h "service.name":="unbalanced-gather" event:="run_failed"
+          | stats count() as hits
+          | filter hits:>0
+      annotations:
+        summary: The Nezuko gather job failed (runbook unbalanced-gather)
+      labels:
+        severity: warning
+
+    - alert: UnbalancedGatherManualItem
+      expr: |-
+        _time:1h "service.name":="unbalanced-gather" event:="item_manual"
+          | stats count() as hits
+          | filter hits:>0
+      annotations:
+        summary: The Nezuko gather job put an item on the manual list (runbook unbalanced-gather)
+      labels:
+        severity: warning

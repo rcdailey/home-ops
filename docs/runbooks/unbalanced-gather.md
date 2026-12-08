@@ -1,8 +1,74 @@
 # Unbalanced gather
 
 The gather job consolidates TV shows, anime, and movies that are split across Nezuko's array disks,
-one item at a time, through the [Unbalanced][unbalanced] plugin on Nezuko. This runbook covers the
-local test setup and the Unbalanced behavior the job depends on.
+one item at a time, through the [Unbalanced][unbalanced] plugin on Nezuko. It runs as the
+`unbalanced-gather` CronJob in the `storage` namespace every night from 01:00 to 04:00
+([script][script]).
+
+## How the job decides
+
+Each run checks that Unbalanced is the tested version (`EXPECTED_UNBALANCED_VERSION`), then skips
+the night when it starts outside the window, while a parity check runs, while Unbalanced is busy, or
+when Unbalanced's own dry-run setting is on. It adds `--no-partial` to Unbalanced's rsync arguments
+when missing.
+
+When no item is open, the job builds a queue: every Sonarr series and Radarr movie whose folder sits
+on two or more data disks. Airing shows come first, then ended shows, then movies; within each
+group, the most scattered and then the largest go first.
+
+For each item, Unbalanced plans the gather. A data disk qualifies when it can take the rest of the
+item and still has 1TiB free afterwards, or 3TiB when the item is airing or the disk already holds a
+gathered airing show. Among qualifying disks the job prefers the youngest age group by power-on time
+(under 3, 3 to 6, over 6 years, from [`disk-ages.yaml`][ages]; unknown serials count as new), then
+the least copying, then the most free space left.
+
+The chosen target is saved in `/state/state.json` before the move starts and is never replaced. At
+04:00 the job stops a running gather; the next night resumes the same item to the same disk. An item
+goes to the manual list when no disk qualifies, the saved target no longer does, or a copy fails or
+is flagged. An item with a part on a cache pool waits for the mover.
+
+## Operate
+
+The job deploys in dry-run mode: it logs what it would gather and where, and changes nothing. To
+start real moves, review a few nights of `item_planned` events, then set `DRY_RUN: "false"` in
+`kubernetes/apps/storage/unbalanced-gather/helmrelease.yaml`. Don't open the Unbalanced web page
+between 01:00 and 04:00; it takes over the websocket the job uses for commands.
+
+Each event is one JSON log line. Find a night's events, or the manual list:
+
+```bash
+./scripts/hops.sh query logs query --app unbalanced-gather --from 24h
+./scripts/hops.sh query logs query '"service.name":="unbalanced-gather" event:="item_manual"' \
+  --from 30d
+```
+
+| Event                                  | Meaning                                                  |
+| -------------------------------------- | -------------------------------------------------------- |
+| `night_started`, `night_finished`      | Run boundaries; `night_finished` counts open items       |
+| `night_skipped`                        | Run did nothing; `reason` says why                       |
+| `queue_built`                          | Split items found                                        |
+| `item_planned`, `item_resumed`         | Target chosen or reused, with bytes to copy and warnings |
+| `item_done`, `item_stopped`            | Item on one disk; gather stopped at the window end       |
+| `item_waiting`, `item_incomplete`      | Retried later: part on a pool, or still split after move |
+| `item_manual`                          | Needs you; `reason` and `entries` say why (alerts)       |
+| `rsync_args_updated`, `run_failed`     | Setting changed; run ended with an error (alerts)        |
+
+`UnbalancedGatherFailed` and `UnbalancedGatherManualItem` alert on `run_failed` and `item_manual`.
+Handle a manual item with a gather in the Unbalanced web UI outside the window; the job never picks
+it up again. To clear the state, delete `/state/state.json` from the PVC with a debug pod; the next
+run rebuilds the queue.
+
+After an Unbalanced update the job fails with `run_failed` until it is tested: bump
+`UNBALANCED_VERSION` in `tests/unbalanced-gather/unbalanced/Dockerfile`, run the tests below, then
+bump `EXPECTED_UNBALANCED_VERSION` in the HelmRelease and in `compose.yaml`.
+
+To refresh disk ages after adding or replacing disks, read the power-on hours (only spun-up disks
+have a reading) and update `disk-ages.yaml`:
+
+```bash
+ssh nezuko 'for f in /var/local/emhttp/smart/disk*; do
+  printf "%s %s\n" "${f##*/}" "$(awk "/Power_On_Hours/{print \$10}" "$f")"; done'
+```
 
 ## Unbalanced behavior the job depends on
 
@@ -56,5 +122,20 @@ docker compose exec unbalanced mock fill disk4 500  # use 500 scenario GiB on di
 
 Stop it with `docker compose down -v`; each start seeds the scenario again.
 
+Run the job against the fake array (`DRY_RUN=false` moves data on the fake disks):
+
+```bash
+docker compose run --rm gather
+DRY_RUN=false docker compose run --rm gather
+```
+
+The tests seed their own scenarios and take about 5 minutes:
+
+```bash
+uv run tests/unbalanced-gather/test_gather.py
+```
+
 [unbalanced]: https://github.com/jbrodriguez/unbalance
+[script]: ../../kubernetes/apps/storage/unbalanced-gather/config/gather.py
+[ages]: ../../kubernetes/apps/storage/unbalanced-gather/config/disk-ages.yaml
 [adr]: ../decisions/016-local-integration-tests-in-tests-directory.md
