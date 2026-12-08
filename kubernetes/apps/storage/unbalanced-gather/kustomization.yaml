@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ./externalsecret.yaml
+- ./helmrelease.yaml
+- ./logrule.yaml
+- ./pvc.yaml
+configMapGenerator:
+- name: unbalanced-gather-config
+  files:
+  - gather.py=./config/gather.py
+  - disk-ages.yaml=./config/disk-ages.yaml
+generatorOptions:
+  disableNameSuffixHash: true
