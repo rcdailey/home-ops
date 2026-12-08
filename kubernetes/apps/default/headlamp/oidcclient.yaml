@@ -11,6 +11,8 @@ spec:
   launchUrl: https://cluster.${SECRET_DOMAIN}
   callbackUrls:
   - https://cluster.${SECRET_DOMAIN}/oidc-callback
+  allowedUserGroups:
+  - name: admins
   secret:
     # The chart loads this Secret whole as environment variables
     keys:
