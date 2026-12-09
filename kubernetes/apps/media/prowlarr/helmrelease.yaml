@@ -31,7 +31,7 @@ spec:
             nameOverride: prowlarr
             image:
               repository: ghcr.io/home-operations/prowlarr
-              tag: 3.1.0.5799
+              tag: 3.2.0.5840
             env:
               UMASK: "022"
               PROWLARR__APP__INSTANCENAME: Prowlarr
