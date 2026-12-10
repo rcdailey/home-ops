@@ -29,10 +29,11 @@ is flagged. An item with a part on a cache pool waits for the mover.
 
 ## Operate
 
-The job deploys in dry-run mode: it logs what it would gather and where, and changes nothing. To
-start real moves, review a few nights of `item_planned` events, then set `DRY_RUN: "false"` in
-`kubernetes/apps/storage/unbalanced-gather/helmrelease.yaml`. Don't open the Unbalanced web page
-between 01:00 and 04:00; it takes over the websocket the job uses for commands.
+The job moves data (`DRY_RUN: "false"` in
+`kubernetes/apps/storage/unbalanced-gather/helmrelease.yaml`). With `DRY_RUN: "true"` it only logs
+what it would gather and where, and changes nothing; use that to review planning after changing the
+rules. Don't open the Unbalanced web page between 01:00 and 04:00; it takes over the websocket the
+job uses for commands.
 
 Each event is one JSON log line. Find a night's events, or the manual list:
 

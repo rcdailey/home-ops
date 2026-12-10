@@ -52,7 +52,7 @@ spec:
             env:
               TZ: America/Chicago
               UV_CACHE_DIR: /tmp/uv
-              DRY_RUN: "true"
+              DRY_RUN: "false"
               WINDOW_END: "04:00"
               EXPECTED_UNBALANCED_VERSION: 2026.11.07
               UNBALANCED_URL: http://192.168.1.58:7090
