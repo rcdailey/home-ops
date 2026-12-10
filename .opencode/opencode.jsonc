@@ -116,9 +116,25 @@
     // just commands: deny by default
     { "action": "shell", "resource": "just *", "effect": "deny" },
     { "action": "shell", "resource": "just ensure-login", "effect": "allow" },
+    // Read-only recipes that print no secret values. A bare module name runs its default recipe,
+    // which lists the module. Recipes that interpolate `{{arg}}` into script text, such as
+    // `talos get-disks`, stay denied: a crafted argument can run commands the scanner never sees.
+    { "action": "shell", "resource": "just", "effect": "allow" },
+    { "action": "shell", "resource": "just --list *", "effect": "allow" },
+    { "action": "shell", "resource": "just -l *", "effect": "allow" },
+    { "action": "shell", "resource": "just bootstrap", "effect": "allow" },
+    { "action": "shell", "resource": "just infisical", "effect": "allow" },
+    { "action": "shell", "resource": "just kubernetes", "effect": "allow" },
+    { "action": "shell", "resource": "just talos", "effect": "allow" },
+    { "action": "shell", "resource": "just kubernetes list-nodes", "effect": "allow" },
+    { "action": "shell", "resource": "just kubernetes show-fenced-nodes", "effect": "allow" },
+    { "action": "shell", "resource": "just kubernetes show-fencing-status", "effect": "allow" },
+    { "action": "shell", "resource": "just kubernetes ceph-status", "effect": "allow" },
     // Prints key paths only; `just infisical delete` stays denied by the wildcard above
     { "action": "shell", "resource": "just infisical list*", "effect": "allow" },
     { "action": "shell", "resource": "just secret *", "effect": "ask" },
+    // Bare module lists its recipes; follows the ask above, which also matches it
+    { "action": "shell", "resource": "just secret", "effect": "allow" },
     // Prints secret names only; values stay encrypted
     { "action": "shell", "resource": "just secret list*", "effect": "allow" },
     { "action": "shell", "resource": "just talos diff", "effect": "allow" },
