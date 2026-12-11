@@ -188,7 +188,6 @@ processors:
       set(log.severity_text, "ERROR")
       where log.attributes["kometa.log.source"] == "console" and
       log.severity_number == SEVERITY_NUMBER_ERROR
-  batch: {}
 
 exporters:
   otlp_http/gateway:
@@ -198,6 +197,9 @@ exporters:
       max_elapsed_time: 0s
     sending_queue:
       storage: file_storage/kometa
+      sizer: items
+      queue_size: 1000000
+      batch: {}
 
 service:
   extensions: [file_storage/kometa, health_check]
@@ -209,5 +211,4 @@ service:
       - transform/kometa
       - filter/boilerplate
       - resource/kometa
-      - batch
       exporters: [otlp_http/gateway]

@@ -203,8 +203,10 @@ spec:
           enabled: true
           max_elapsed_time: 0s
         sending_queue:
-          queue_size: 10000
           storage: file_storage/queue
+          sizer: items
+          queue_size: 10000000
+          batch: {}
       otlp_http/victoria-logs:
         logs_endpoint: >-
           http://vl.observability:9428/insert/opentelemetry/v1/logs
@@ -216,8 +218,10 @@ spec:
           enabled: true
           max_elapsed_time: 0s
         sending_queue:
-          queue_size: 10000
           storage: file_storage/queue
+          sizer: items
+          queue_size: 10000000
+          batch: {}
       otlp_http/victoria-traces:
         traces_endpoint: >-
           http://vt.observability:10428/insert/opentelemetry/v1/traces
@@ -225,8 +229,10 @@ spec:
           enabled: true
           max_elapsed_time: 0s
         sending_queue:
-          queue_size: 10000
           storage: file_storage/queue
+          sizer: items
+          queue_size: 10000000
+          batch: {}
     extensions:
       file_storage/queue:
         directory: /var/lib/otelcol/queue
@@ -247,7 +253,6 @@ spec:
           - transform/resource-identity
           - transform/metric-cardinality
           - transform/metric-contract
-          - batch
           exporters: [otlp_http/victoria-metrics]
         logs:
           receivers: [otlp, syslog]
@@ -256,7 +261,6 @@ spec:
           - resource/cluster
           - transform/resource-identity
           - transform/redact
-          - batch
           exporters: [otlp_http/victoria-logs]
         traces:
           receivers: [otlp]
@@ -265,5 +269,4 @@ spec:
           - resource/cluster
           - transform/resource-identity
           - transform/redact
-          - batch
           exporters: [otlp_http/victoria-traces]

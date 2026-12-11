@@ -22,9 +22,6 @@ patches:
         limit_percentage: 75
         spike_limit_percentage: 15
     - op: add
-      path: /spec/config/processors/batch
-      value: {}
-    - op: add
       path: /spec/config/extensions/health_check
       value:
         endpoint: 0.0.0.0:13133

@@ -290,6 +290,9 @@ spec:
           max_elapsed_time: 0s
         sending_queue:
           storage: file_storage/node
+          sizer: items
+          queue_size: 1000000
+          batch: {}
     extensions:
       file_storage/node:
         directory: /var/lib/otelcol
@@ -301,7 +304,7 @@ spec:
       pipelines:
         metrics:
           receivers: [kubelet_stats, host_metrics]
-          processors: [memory_limiter, resource/node, resource/node-metrics, batch]
+          processors: [memory_limiter, resource/node, resource/node-metrics]
           exporters: [otlp_grpc/gateway]
         logs/pods:
           receivers: [file_log/pods]
@@ -311,9 +314,8 @@ spec:
           - filter/log-opt-in
           - transform/logs
           - filter/blank-lines
-          - batch
           exporters: [otlp_grpc/gateway]
         logs/audit:
           receivers: [file_log/audit]
-          processors: [memory_limiter, resource/node, batch]
+          processors: [memory_limiter, resource/node]
           exporters: [otlp_grpc/gateway]

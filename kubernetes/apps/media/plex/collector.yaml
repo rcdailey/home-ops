@@ -102,6 +102,9 @@ spec:
           max_elapsed_time: 0s
         sending_queue:
           storage: file_storage/plex
+          sizer: items
+          queue_size: 1000000
+          batch: {}
     extensions:
       file_storage/plex:
         directory: /var/lib/otelcol
@@ -117,5 +120,4 @@ spec:
           - memory_limiter
           - resourcedetection/kubernetes
           - resource/plex
-          - batch
           exporters: [otlp_http/gateway]
