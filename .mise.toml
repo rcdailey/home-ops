@@ -38,7 +38,7 @@ markdownlint-cli2 = "latest"
 node = "26"
 "github:mitsuhiko/minijinja" = "latest"
 "npm:renovate" = {
-    version = "44.262.2",
+    version = "45.16.1",
     trust_policy_excludes = [
       "@yarnpkg/libzip@3.2.2",
       "fastq@1.20",
@@ -57,7 +57,7 @@ talosctl = "1.14.7"
 "github:home-operations/flate" = "0.8.2"
 "github:home-operations/yayamlls" = "latest"
 "github:hyperb1iss/unifly" = "latest"
-"github:nklmilojevic/sofka" = "0.42.1" # Release with different row coloring
+"github:nklmilojevic/sofka" = "0.42.1"                                          # Release with different row coloring
 yamlfmt = "latest"
 yamllint = "latest"
 yq = "latest"
