@@ -39,6 +39,9 @@ spec:
             reloader.stakater.com/auto: "true"
           appUrl: https://auth.${SECRET_DOMAIN}
           timezone: America/Chicago
+          # Operator v1 no longer sets this implicitly; without it, settings saved in the UI
+          # before the spec owned them would apply again and the settings page would unlock
+          uiConfigDisabled: true
           ui:
             # Minutes; one week instead of the 24-hour default
             sessionDuration: 10080
