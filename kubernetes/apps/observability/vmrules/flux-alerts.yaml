@@ -1,0 +1,27 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/operator.victoriametrics.com/vmrule_v1beta1.json
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: flux-alerts
+spec:
+  groups:
+  - name: flux
+    interval: 30s
+    rules:
+    # Aggregates away the operator pod and reason labels; a new flux-operator pod or a retry
+    # that changes the reason would otherwise reset the pending timer
+    - alert: FluxResourceNotReady
+      expr: |
+        max by (kind, exported_namespace, name) (
+          flux_resource_info{ready!="True", suspended="False"}
+        )
+      for: 30m
+      labels:
+        severity: warning
+      annotations:
+        summary: >-
+          Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} is not ready
+        description: >-
+          The resource has not been ready for 30 minutes. A release that stalled after failed
+          remediation stays stuck until a forced reconcile.
