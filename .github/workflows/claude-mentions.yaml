@@ -52,7 +52,7 @@ jobs:
     - name: Setup helm
       uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
       with:
-        version: v4.3.2
+        version: v4.3.3
 
     - name: Setup crane
       uses: imjasonh/setup-crane@feee3b6bb0d4c68370f256a4502498c9227e5c6b # v0.7
