@@ -1,4 +1,14 @@
 {
+  // Every member of a group MUST land on the same version. Renovate picks each member's version
+  // from its own lookup, and lookups differ in release lists and release timestamps (ghcr.io and
+  // quay.io report none, so minimumReleaseAge passes there at once while npm, Helm, and GitHub
+  // members still wait). A group whose members span packages or datasources therefore gets an
+  // override rule that points every member at one canonical lookup. Group matchers must still
+  // match the overridden packageName, because rules after the override see it.
+  //
+  // minimumGroupSize counts upgrades, not packages, so it MUST equal the group's total references:
+  // one image can be extracted by several managers (flux and helm-values each find Immich's
+  // images). A smaller value lets one member update alone when another has no new release.
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   packageRules: [
     {
@@ -6,6 +16,14 @@
       groupName: "Cilium",
       matchPackageNames: ["/cilium/"],
       minimumGroupSize: 2,
+    },
+    {
+      description: "Cilium OCI chart versions from the Helm repository bootstrap uses",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["quay.io/cilium/charts/cilium"],
+      overrideDatasource: "helm",
+      overridePackageName: "cilium",
+      registryUrls: ["https://helm.cilium.io"],
     },
     {
       description: "Flux Operator Group",
@@ -17,7 +35,7 @@
       description: "Immich Group",
       groupName: "Immich",
       matchPackageNames: ["ghcr.io/immich-app/**"],
-      minimumGroupSize: 2,
+      minimumGroupSize: 4,
     },
     {
       description: "Rook Ceph Group",
@@ -27,10 +45,22 @@
       minimumGroupSize: 2,
     },
     {
+      description: "Rook cluster chart versions from the operator chart",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/rook/rook-ceph-cluster"],
+      overridePackageName: "ghcr.io/rook/rook-ceph",
+    },
+    {
       description: "MariaDB Operator",
       groupName: "MariaDB",
       matchPackageNames: ["/mariadb-operator/"],
       minimumGroupSize: 2,
+    },
+    {
+      description: "MariaDB CRD chart versions from the operator chart",
+      matchDatasources: ["helm"],
+      matchPackageNames: ["mariadb-operator-crds"],
+      overridePackageName: "mariadb-operator",
     },
     {
       // Keeps the local CLI (mise) and CI (five flate/action references across the Flux Diff and
@@ -41,16 +71,44 @@
       minimumGroupSize: 6,
     },
     {
-      // Keeps the local CLI (mise) and the operator's job image on one version.
+      // The actions resolve tags to pin digests, so the CLI follows tags too
+      description: "flate CLI versions from GitHub tags",
+      matchManagers: ["mise"],
+      matchPackageNames: ["home-operations/flate"],
+      overrideDatasource: "github-tags",
+      extractVersion: "^v(?<version>.+)",
+    },
+    {
+      // Keeps the local CLI (mise), the config validator hook (pre-commit), and the operator's job
+      // image (two managers extract it) on one version.
       // Match packageName: mise's depName is npm:renovate.
-      // separateMajorMinor: once the two drift a major apart, the update is major for one and
-      // minor for the other; split branches would each fall short of minimumGroupSize or keep
-      // the drift.
+      // separateMajorMinor: once members drift a major apart, the update is major for some and
+      // minor for others; split branches would each fall short of minimumGroupSize or keep the
+      // drift.
       description: "Renovate Group",
       groupName: "Renovate",
-      matchPackageNames: ["ghcr.io/renovatebot/renovate", "renovate"],
-      minimumGroupSize: 2,
+      matchPackageNames: [
+        "ghcr.io/renovatebot/renovate",
+        "renovatebot/pre-commit-hooks",
+        "renovate",
+      ],
+      minimumGroupSize: 4,
       separateMajorMinor: false,
+    },
+    {
+      description: "Renovate image versions from npm",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/renovatebot/renovate"],
+      overrideDatasource: "npm",
+      overridePackageName: "renovate",
+    },
+    {
+      // The hook repository tags each Renovate release under the same version
+      description: "Renovate pre-commit hook versions from npm",
+      matchManagers: ["pre-commit"],
+      matchPackageNames: ["renovatebot/pre-commit-hooks"],
+      overrideDatasource: "npm",
+      overridePackageName: "renovate",
     },
     {
       // Groups Kubernetes version upgrades across mise (kubectl), tuppr, and topf.yaml (kubelet).
@@ -61,6 +119,13 @@
       minimumGroupSize: 3,
     },
     {
+      description: "kubelet image versions from Kubernetes tags",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/siderolabs/kubelet"],
+      overrideDatasource: "github-tags",
+      overridePackageName: "kubernetes/kubernetes",
+    },
+    {
       // Wait for the CLI and both OS references. Patch separation prevents a new minor release
       // from hiding an available patch on the current minor.
       description: "Talos Group",
@@ -68,6 +133,13 @@
       matchPackageNames: ["ghcr.io/siderolabs/talos", "siderolabs/talos"],
       minimumGroupSize: 3,
       separateMinorPatch: true,
+    },
+    {
+      description: "Talos image versions from Talos tags",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/siderolabs/talos"],
+      overrideDatasource: "github-tags",
+      overridePackageName: "siderolabs/talos",
     },
   ],
 }
