@@ -158,6 +158,7 @@
     "upgrade-analyst": {
       "permissions": [
         { "action": "shell", "resource": "./scripts/hops.sh *", "effect": "allow" },
+        { "action": "shell", "resource": "./scripts/hops.sh backup now *", "effect": "deny" },
         { "action": "shell", "resource": "./scripts/hops.sh debug *", "effect": "deny" },
         { "action": "shell", "resource": "./scripts/hops.sh dns test *", "effect": "deny" },
         { "action": "shell", "resource": "./scripts/hops.sh flux suspend *", "effect": "deny" },
