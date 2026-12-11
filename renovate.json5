@@ -34,12 +34,14 @@
   // ghcr.io doesn't provide release timestamps, so treat missing timestamps as stable
   // to prevent packages from being stuck in "pending status checks" forever
   minimumReleaseAgeBehaviour: "timestamp-optional",
-  // Open PRs only after the release age passes, so the Claude review workflow never spends
-  // subscription usage on releases that may still be pulled
+  // Create branches, and so PRs, only after the release age passes, so the Claude review workflow
+  // never spends subscription usage on releases that may still be pulled. prCreation stays at its
+  // default: "not-pending" reads a branch as pending in the run that creates it, and with one run
+  // a day that delayed every PR by a day.
   minimumReleaseAge: "5 days",
-  prCreation: "not-pending",
   internalChecksFilter: "strict",
-  // CI runs only on pull_request, so the release-age check must count as green to open the PR
+  // Without this, a PR whose only check is the passed release-age check (no CI ran) reads as
+  // pending, which blocks automerge
   internalChecksAsSuccess: true,
   // I frequently rewrite commits on main, and as a result, orphaned commits on main are treated as
   // custom commits on renovate branches. This ignored authors setting prevents Renovate from
