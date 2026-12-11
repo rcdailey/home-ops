@@ -8,7 +8,7 @@ spec:
   mode: statefulset
   replicas: 2
   # The Kubernetes Collector build used by the other roles has no syslog receiver.
-  image: otel/opentelemetry-collector-contrib:0.166.0
+  image: otel/opentelemetry-collector-contrib:0.167.0
   podSecurityContext:
     runAsUser: 1000
     runAsGroup: 1000
