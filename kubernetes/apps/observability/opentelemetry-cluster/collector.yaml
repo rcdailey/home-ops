@@ -73,6 +73,9 @@ spec:
         - name: events
           mode: watch
           group: events.k8s.io
+          # The API server deletes events after their TTL; the DELETED notification repeats
+          # the full event an hour after the original
+          exclude_watch_type: [DELETED]
     processors:
       resource/events:
         attributes:
