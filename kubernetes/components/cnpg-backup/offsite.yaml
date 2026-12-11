@@ -59,7 +59,7 @@ spec:
           app:
             image:
               repository: docker.io/rclone/rclone
-              tag: 1.76.0
+              tag: 1.76.1
             # Deletions on B2 only hide files; Object Lock and the bucket lifecycle rule keep them
             # restorable for 14 days.
             args:
