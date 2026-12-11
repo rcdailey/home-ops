@@ -14,7 +14,7 @@ spec:
   callbackUrls:
   - https://garage.${SECRET_DOMAIN}/auth/oidc/callback
   logoutCallbackUrls:
-  - https://garage.${SECRET_DOMAIN}
+  - https://garage.${SECRET_DOMAIN}/login
   allowedUserGroups:
   - name: admins
     namespace: default

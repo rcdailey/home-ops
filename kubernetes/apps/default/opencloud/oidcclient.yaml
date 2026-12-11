@@ -19,6 +19,8 @@ spec:
   - https://cloud.${SECRET_DOMAIN}/
   - https://cloud.${SECRET_DOMAIN}/oidc-callback.html
   - https://cloud.${SECRET_DOMAIN}/oidc-silent-redirect.html
+  logoutCallbackUrls:
+  - https://cloud.${SECRET_DOMAIN}/
   allowedUserGroups:
   - name: admins
   - name: users

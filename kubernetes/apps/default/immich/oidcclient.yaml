@@ -14,6 +14,9 @@ spec:
   - https://photos.${SECRET_DOMAIN}/auth/login
   - https://photos.${SECRET_DOMAIN}/user-settings
   - app.immich:///oauth-callback
+  # Immich sends no post-logout URL, so Pocket ID redirects to the first entry
+  logoutCallbackUrls:
+  - https://photos.${SECRET_DOMAIN}
   allowedUserGroups:
   - name: admins
   - name: users

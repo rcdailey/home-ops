@@ -11,6 +11,9 @@ spec:
   launchUrl: https://cluster.${SECRET_DOMAIN}
   callbackUrls:
   - https://cluster.${SECRET_DOMAIN}/oidc-callback
+  # Headlamp names its in-cluster context "main" (base64url bWFpbg)
+  logoutCallbackUrls:
+  - https://cluster.${SECRET_DOMAIN}/encoded-clusters/bWFpbg/login
   allowedUserGroups:
   - name: admins
   secret:
