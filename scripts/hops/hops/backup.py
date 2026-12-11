@@ -6,6 +6,7 @@ import click
 
 from hops._click import HelpfulGroup
 from hops.backup_inspect import inspect_backup, list_backups
+from hops.backup_now import snapshot_now
 from hops.core.format import age_str, info, section, table, truncate
 from hops.core.runner import kubectl_json
 
@@ -103,6 +104,38 @@ def status():
 def list_command(namespaces: tuple[str, ...], sort_by: str):
     """List the latest Kopia backup for each source."""
     list_backups(namespaces, sort_by)
+
+
+@cli.command("now")
+@click.argument("app")
+@click.option(
+    "-n",
+    "--namespace",
+    help="Namespace of the SnapshotPolicy (searches all if omitted).",
+)
+@click.option("--tag", "tags", multiple=True, help="Kopia tag KEY=VALUE; repeatable.")
+@click.option(
+    "--pin",
+    is_flag=True,
+    help="Exempt from retention, which otherwise keeps only the newest snapshot per day.",
+)
+@click.option(
+    "--timeout",
+    type=click.IntRange(min=1),
+    default=1800,
+    show_default=True,
+    help="Seconds to wait; the run continues in the cluster after a timeout.",
+)
+def now_command(
+    app: str, namespace: str | None, tags: tuple[str, ...], pin: bool, timeout: int
+):
+    """Back up an app's PVC now with its Kopiur SnapshotPolicy and wait for the result.
+
+    Creates one manual Snapshot, the object a SnapshotSchedule creates nightly. Refuses while
+    another run of the same policy is unfinished, and reports size beside the previous backup.
+    Pin a backup that must survive later runs, such as one taken before an irreversible upgrade.
+    """
+    snapshot_now(app, namespace, tags, pin, timeout)
 
 
 @cli.command("inspect")

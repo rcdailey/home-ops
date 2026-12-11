@@ -93,13 +93,19 @@ the bar.
 
 ### Read-Only by Design
 
-`hops` never mutates cluster state. No `kubectl apply`, no `helm upgrade`. Two controlled exceptions
-exist:
+`hops` never mutates cluster state. No `kubectl apply`, no `helm upgrade`. Three controlled
+exceptions exist:
 
 - Ephemeral debug pods (`hops debug`): creates a pod, captures output, deletes in `try/finally`
 - Flux suspend/resume (`hops flux suspend/resume`): reversible state toggle for maintenance (storage
   migrations, immutable field changes). Finds Kustomization + HelmRelease namespaces automatically
   and handles both in one call.
+- On-demand backup (`hops backup now`): creates one manual Kopiur Snapshot, the object the nightly
+  schedule creates. Retention keeps one snapshot per day, so a manual snapshot replaces earlier
+  same-day snapshots; use `--pin` for a backup that must survive, and never delete a manual
+  Snapshot to clean up, since that deletes its Kopia snapshot.
+
+Deny every exception for agents that must not mutate the cluster (`.opencode/opencode.jsonc`).
 
 ### Output Standards
 
@@ -144,15 +150,15 @@ All output is plain text optimized for LLM token efficiency:
    belongs in `hops`.
 2. Decide which domain module the command belongs to (or create a new one).
 3. Check the core layer described under Architecture before writing new utilities. Common needs:
-    `core.workload.resolve_app` for app resolution, `core.runner.tools_curl` for in-cluster HTTP,
-    `core.format.age_str` for timestamp display, `core.time.TimeRange` for time range options,
-    `core.resolve.resolve` for unified target resolution.
+   `core.workload.resolve_app` for app resolution, `core.runner.tools_curl` for in-cluster HTTP,
+   `core.format.age_str` for timestamp display, `core.time.TimeRange` for time range options,
+   `core.resolve.resolve` for unified target resolution.
 4. Add a click command function with appropriate arguments and options.
 5. Use `core.runner.run_json()` or `core.runner.kubectl_json()` for data fetching.
 6. Fold the full workflow (correlation, heuristics, flexible resolution, auto-fetch of downstream
-    context) into the single command; see "Workflow, Not Passthrough" above.
+   context) into the single command; see "Workflow, Not Passthrough" above.
 7. If the implementation exceeds ~30 lines, extract it to a sibling module. If a flat domain module
-    would exceed 400 lines, convert to a package directory.
+   would exceed 400 lines, convert to a package directory.
 8. Use `core.format.table()` or `core.format.kv()` for output.
 9. Test against live cluster: `./scripts/hops.sh <domain> <command> <args>`
 10. Measure token count: `./scripts/hops.sh <command> 2>&1 | ttok`
