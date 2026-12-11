@@ -226,9 +226,10 @@ designing a new pattern:
 - dsluo/homelab
 - aclerici38/home-ops
 
-Agents MUST NOT run `just reconcile`, `flux reconcile`, `helm template`, or node-mutating `topf`
-commands (`apply` or `upgrade` without `--dry-run`, `reset`). A push to `main` is the deployment;
-Flux applies it. Use `hops flux values` and `hops flux defaults` instead of Helm values commands.
+A push to `main` is the deployment; Flux applies it. Run `flux reconcile` (it asks the user) only
+when Flux will not converge to Git on its own, such as a release stalled after failed remediation;
+never to speed up a rollout. Use `hops flux values` and `hops flux defaults` instead of Helm values
+commands.
 
 Run standalone script help before use rather than relying on a command catalog in this file. Before
 calling an application's API, look for a wrapper in `scripts/`. Without one, call the app's route
