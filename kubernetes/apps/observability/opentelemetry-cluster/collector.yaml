@@ -105,6 +105,9 @@ spec:
           max_elapsed_time: 0s
         sending_queue:
           storage: file_storage/cluster
+          sizer: items
+          queue_size: 1000000
+          batch: {}
     extensions:
       file_storage/cluster:
         directory: /var/lib/otelcol
@@ -116,9 +119,9 @@ spec:
       pipelines:
         metrics:
           receivers: [k8s_cluster]
-          processors: [memory_limiter, batch]
+          processors: [memory_limiter]
           exporters: [otlp_grpc/gateway]
         logs/events:
           receivers: [k8s_objects]
-          processors: [memory_limiter, resource/events, transform/events, batch]
+          processors: [memory_limiter, resource/events, transform/events]
           exporters: [otlp_grpc/gateway]
