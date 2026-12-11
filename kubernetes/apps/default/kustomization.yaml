@@ -8,6 +8,7 @@ components:
 - ../../components/drift-detection
 resources:
 - ./forgejo/ks.yaml
+- ./github-backup/ks.yaml
 - ./homepage/ks.yaml
 - ./immich/ks.yaml
 - ./opencloud/ks.yaml
