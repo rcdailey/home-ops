@@ -55,9 +55,9 @@
       allowedVersions: "/^\\d+\\.\\d+$/",
     },
     {
-      // Covers both members of the Renovate group: the operator's image and the mise CLI
+      // Covers the operator's job image and the mise CLI, which both look up the npm package
       description: "Auto-merge Renovate minor and patch updates",
-      matchPackageNames: ["ghcr.io/renovatebot/renovate", "renovate"],
+      matchPackageNames: ["renovate"],
       matchUpdateTypes: ["minor", "patch"],
       automerge: true,
       automergeType: "pr",
