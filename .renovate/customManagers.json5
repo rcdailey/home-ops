@@ -14,6 +14,16 @@
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n.+/(?<currentValue>(v|\\d)[^/]+)"
       ],
       datasourceTemplate: "{{#if datasource}}{{{datasource}}}{{else}}github-releases{{/if}}"
+    },
+    {
+      // The tag shares the npm lookup of the Renovate group; see groups.json5 for why the image
+      // reference itself is not extracted
+      description: "Renovate job image version from npm",
+      customType: "regex",
+      managerFilePatterns: ["/renovate-operator/resources/renovatejobtemplate\\.yaml$/"],
+      matchStrings: ["image: ghcr\\.io/renovatebot/renovate:(?<currentValue>\\S+)"],
+      datasourceTemplate: "npm",
+      depNameTemplate: "renovate"
     }
   ]
 }

@@ -6,6 +6,12 @@
   // override rule that points every member at one canonical lookup. Group matchers must still
   // match the overridden packageName, because rules after the override see it.
   //
+  // An image or OCI reference MUST NOT be overridden to a datasource without digest lookups (npm,
+  // helm): Renovate then keeps that datasource's per-release hash (npm integrity, chart tarball
+  // checksum) as the new digest, and the docker and flux managers write it into the reference,
+  // which no registry resolves. Disable the reference's own extraction and extract its version with
+  // a custom regex manager on the canonical datasource instead; regex managers write only the value.
+  //
   // minimumGroupSize counts upgrades, not packages, so it MUST equal the group's total references:
   // one image can be extracted by several managers (flux and helm-values each find Immich's
   // images). A smaller value lets one member update alone when another has no new release.
@@ -18,12 +24,11 @@
       minimumGroupSize: 2,
     },
     {
+      // The OCIRepository tag carries a helm annotation, so it shares bootstrap's Helm lookup
       description: "Cilium OCI chart versions from the Helm repository bootstrap uses",
       matchDatasources: ["docker"],
       matchPackageNames: ["quay.io/cilium/charts/cilium"],
-      overrideDatasource: "helm",
-      overridePackageName: "cilium",
-      registryUrls: ["https://helm.cilium.io"],
+      enabled: false,
     },
     {
       description: "Flux Operator Group",
@@ -80,27 +85,23 @@
     },
     {
       // Keeps the local CLI (mise), the config validator hook (pre-commit), and the operator's job
-      // image (two managers extract it) on one version.
+      // image (custom manager) on one version.
       // Match packageName: mise's depName is npm:renovate.
       // separateMajorMinor: once members drift a major apart, the update is major for some and
       // minor for others; split branches would each fall short of minimumGroupSize or keep the
       // drift.
       description: "Renovate Group",
       groupName: "Renovate",
-      matchPackageNames: [
-        "ghcr.io/renovatebot/renovate",
-        "renovatebot/pre-commit-hooks",
-        "renovate",
-      ],
-      minimumGroupSize: 4,
+      matchPackageNames: ["renovatebot/pre-commit-hooks", "renovate"],
+      minimumGroupSize: 3,
       separateMajorMinor: false,
     },
     {
+      // A custom manager extracts the job image's version from npm
       description: "Renovate image versions from npm",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/renovatebot/renovate"],
-      overrideDatasource: "npm",
-      overridePackageName: "renovate",
+      enabled: false,
     },
     {
       // The hook repository tags each Renovate release under the same version
