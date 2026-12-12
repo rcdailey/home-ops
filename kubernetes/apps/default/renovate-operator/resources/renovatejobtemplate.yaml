@@ -7,7 +7,7 @@ metadata:
 spec:
   # Hashed per job so runs spread out; ghcr.io throttles heavily in the first minutes of each hour
   schedule: H(10-59) * * * *
-  image: ghcr.io/renovatebot/renovate:45.18.2@sha512-epTDojywRe3HMnl2401Uwx4rvAZ2ZIYRaf5ISyvn0RUPiHhIKC2Yo3PDCZYBI009F0rw/Gn2Jl2QpaoUJ7LBCg==
+  image: ghcr.io/renovatebot/renovate:45.18.2
   parallelism: 1
   metadata:
     labels:
