@@ -47,7 +47,7 @@ spec:
           app:
             image:
               repository: ghcr.io/astral-sh/uv
-              tag: 0.13.14-python3.15-trixie-slim
+              tag: 0.13.15-python3.15-trixie-slim
             command: [uv, run, --quiet, --script, /app/gather.py]
             env:
               TZ: America/Chicago
