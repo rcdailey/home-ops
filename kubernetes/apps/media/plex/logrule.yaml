@@ -33,17 +33,6 @@ spec:
       labels:
         severity: warning
 
-    - alert: PlexCreditsDetectionSkipped
-      expr: |-
-        _time:1h "service.name":="plex"
-          _msg:="[CreditsDetectionManager] Mis-matching media items detected, skipping"
-          | stats count() as hits
-          | filter hits:>10
-      annotations:
-        summary: Plex skipped credits detection for multiple media versions
-      labels:
-        severity: warning
-
     - alert: PlexHighMemoryUsage
       expr: |-
         _time:5m "service.name":="plex" _msg:~"(?i)out of memory|memory.*full"
