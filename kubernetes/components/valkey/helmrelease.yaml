@@ -36,7 +36,7 @@ spec:
           valkey:
             image:
               repository: docker.io/valkey/valkey
-              tag: 9.2.1-alpine@sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66
+              tag: 9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
             # Queues (Immich's BullMQ) lose jobs when keys are evicted, so a full instance rejects
             # writes instead; snapshots keep queued jobs across restarts.
             args: ["--dir", "/data", "--save", "60 1", "--appendonly", "no", "--maxmemory", "384mb", "--maxmemory-policy", "noeviction"]
