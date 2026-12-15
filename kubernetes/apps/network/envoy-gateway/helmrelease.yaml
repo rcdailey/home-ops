@@ -10,7 +10,7 @@ spec:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: 1.10.0
+    tag: 1.10.1
   # Docker Hub's registry host. flate 0.8.0 can leave the release pending on chart resolution in
   # changed-only mode when the URL uses the docker.io alias (home-operations/flate#1712).
   url: oci://registry-1.docker.io/envoyproxy/gateway-helm
