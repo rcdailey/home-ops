@@ -18,3 +18,4 @@ resources:
 - ./pocket-id/operator/ks.yaml
 - ./renovate-operator/ks.yaml
 - ./renovate-operator/operator/ks.yaml
+- ./scan-processor/ks.yaml

@@ -1,0 +1,108 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/helmrelease-helm-v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app scan-processor
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  interval: 30m
+  maxHistory: 3
+  uninstall:
+    keepHistory: false
+  values:
+    defaultPodOptions:
+      labels:
+        observability.home-ops/logs: "true"
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+
+    controllers:
+      scan-processor:
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+          # Keel restarts the processor when the latest tag points to a new digest, so a merge
+          # to the processor repository deploys without a change here.
+          keel.sh/policy: force
+          keel.sh/matchTag: "true"
+          keel.sh/trigger: poll
+        containers:
+          app:
+            image:
+              repository: ghcr.io/rcdailey/scan-processor
+              tag: latest
+              pullPolicy: Always
+            envFrom:
+            - secretRef:
+                name: scan-processor-secret
+            env:
+              OPENCLOUD_URL: http://opencloud.default:9200
+              # The Documents space; `$$` keeps Flux substitution from reading `$0...` as a variable.
+              OPENCLOUD_SPACE_ID: 2f1ac301-f7ac-4ebe-91e2-2fea893da8d7$$021973fe-f01f-4e0e-a51b-7714d56a963c
+              OPENCLOUD_USER: scan-processor
+              CLAUDE_MODEL: claude-opus-5-5
+              CLAUDE_EFFORT: high
+              REPORT_FROM: scans@${SECRET_DOMAIN}
+              PI_SSH_HOST: 192.168.1.52
+              PI_UPLOAD_URL: https://scans.${SECRET_DOMAIN}/batches
+              TZ: America/Chicago
+            securityContext:
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 100m
+                memory: 512Mi
+              limits:
+                # OCR of a large batch and the Claude Code process run at the same time.
+                memory: 4Gi
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: &port 8080
+
+    service:
+      scan-processor:
+        controller: scan-processor
+        ports:
+          http:
+            port: *port
+
+    route:
+      scan-processor:
+        hostnames:
+        - scans.${SECRET_DOMAIN}
+        parentRefs:
+        - name: internal
+          namespace: network
+          sectionName: https
+
+    persistence:
+      data:
+        existingClaim: scan-processor
+        advancedMounts:
+          scan-processor:
+            app:
+            - path: /data
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          scan-processor:
+            app:
+            - path: /tmp
