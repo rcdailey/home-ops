@@ -12,6 +12,18 @@ spec:
     kind: OCIRepository
     name: app-template
     namespace: flux-system
+  # The default 600s progress deadline fails the Deployment, and with it the Helm upgrade, before
+  # migrations finish. app-template does not expose the field.
+  postRenderers:
+  - kustomize:
+      patches:
+      - target:
+          kind: Deployment
+          name: silo
+        patch: |
+          - op: add
+            path: /spec/progressDeadlineSeconds
+            value: 1500
   values:
     defaultPodOptions:
       labels:
