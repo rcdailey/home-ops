@@ -17,3 +17,8 @@ The component's values override the same parameters in a cluster's manifest. Bef
 replication to a cluster, remove this component from its application.
 
 Changing either parameter makes CNPG restart the cluster: standbys first, then a switchover.
+
+The component also sets `resourcesUpdateStrategy: inPlace`. A change to a cluster's CPU or memory
+then resizes the running instance Pods without a restart or switchover. CNPG still recreates the
+Pods when the change cannot be applied in place, such as lowering a memory limit or adding or
+removing a request or limit.

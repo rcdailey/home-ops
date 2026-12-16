@@ -13,6 +13,7 @@ patches:
     metadata:
       name: any
     spec:
+      resourcesUpdateStrategy: inPlace
       postgresql:
         parameters:
           # CNPG defaults to logical; no cluster uses logical replication
