@@ -1,0 +1,15 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/v1/persistentvolumeclaim.json
+# Holds the one-way copy of the Documents space (rebuilt by sync), its text index (rebuilt from the
+# copy), and batches in flight. Not backed up: a batch exists only here between the Pi deleting
+# its copy and the documents being filed, which is minutes.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: scan-processor
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: ceph-block
+  resources:
+    requests:
+      storage: 20Gi
