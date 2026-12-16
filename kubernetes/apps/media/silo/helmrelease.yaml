@@ -6,6 +6,8 @@ metadata:
   name: silo
 spec:
   interval: 1h
+  # Must exceed the 20-minute startup probe budget so Helm never rolls back mid-migration.
+  timeout: 25m
   chartRef:
     kind: OCIRepository
     name: app-template
