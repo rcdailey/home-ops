@@ -31,8 +31,8 @@ jobs:
     # Renovate events: only Renovate PRs and only Renovate's own pushes, so pushes by Claude or a
     # maintainer never start a review. The self-hosted bot (renova-chan) also adopted PRs that the
     # Mend app (renovate[bot]) opened, so either may be the PR author. Label events: only the
-    # review label. Labels such as risk/high or status/hold never skip the review; they only block
-    # auto-merge below.
+    # review label, which also reviews a PR on status/hold. Labels such as type/major or risk/high
+    # never skip the review; they only block auto-merge.
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.action == 'labeled' && github.event.label.name == 'claude/review') ||

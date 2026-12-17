@@ -10,6 +10,13 @@ if [[ "$ACTION" != labeled && "$DRY_RUN" != true ]] \
   exit 0
 fi
 
+# A held PR waits for the maintainer's own revisit condition, so new reviews of it go unread
+if [[ "$ACTION" != labeled && "$DRY_RUN" != true ]] && [[ $(gh pr view "$PR" --json labels \
+  --jq '[.labels[].name] | index("status/hold") != null') == true ]]; then
+  echo "PR is on status/hold; skipping review"
+  exit 0
+fi
+
 patch_id=$(git diff "origin/${BASE_REF}...HEAD" | git patch-id --stable | cut -d' ' -f1)
 echo "patch_id=$patch_id"
 
