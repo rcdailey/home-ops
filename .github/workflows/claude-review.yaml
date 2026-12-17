@@ -4,8 +4,8 @@ name: Claude Review
 
 # Claude reviews Renovate PRs that Renovate does not auto-merge, plus any PR labeled
 # claude/review. Instructions: AGENTS.md and .claude/renovate-review.md from the base branch, so a
-# PR cannot change its own review. The model never merges; the gate step below owns auto-merge and
-# the claude/needs-review label.
+# PR cannot change its own review. The model never merges; the gate action
+# (.github/actions/claude-review-gate) owns auto-merge and the claude/needs-review label.
 #
 # Manual test runs use the workflow and instructions from the dispatched branch against any open
 # PR, and only print what the merge gate would do:
@@ -64,90 +64,58 @@ jobs:
           "BASE_REF=\(.baseRefName)"' >> "$GITHUB_ENV"
 
     - name: Checkout
+      if: env.STATE == 'OPEN'
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         ref: ${{ env.HEAD_REF }}
         fetch-depth: 0
         persist-credentials: false
 
-    # A Renovate rebase that leaves the PR's own patch unchanged reuses the prior verdict instead of a
-    # new review; the merge gate still runs against the new head, so only a safe, high-confidence
-    # verdict can merge. A run without a verdict is reviewed again. The Record review step stores
-    # each verdict with the patch it reviewed.
+    # The scope and gate actions come from the base branch, so a PR cannot change its own gate;
+    # manual runs take them from the dispatched branch. The `$/` self-repository syntax would load
+    # them from the PR's commit, which any push to the branch can change without the workflows
+    # permission that editing this file needs.
+    - name: Checkout review actions
+      if: env.STATE == 'OPEN'
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || env.BASE_REF }}
+        path: .review-actions
+        sparse-checkout: .github/actions
+        persist-credentials: false
+
     - name: Check scope
       id: scope
-      env:
-        ACTION: ${{ github.event.action }}
-      run: |-
-        if [[ "$STATE" != OPEN ]]; then
-          echo "PR $PR is $STATE; skipping review"
-          exit 0
-        fi
-        # Renovate owns the lifecycle of PRs it auto-merges, so reviewing them changes nothing
-        if [[ "$ACTION" != labeled && "$DRY_RUN" != true ]] \
-          && gh pr view "$PR" --json body --jq .body | grep -qF '**Automerge**: Enabled'; then
-          echo "Renovate auto-merges this PR; skipping review"
-          exit 0
-        fi
-
-        # The Claude App silently skips the review when this workflow file differs from the default
-        # branch, which happens to every open PR branched before a change to it. Ticking Renovate's
-        # rebase checkbox brings the branch up to date and starts a new review. The checkbox
-        # discards other authors' commits, so only untouched Renovate branches get it.
-        workflow=.github/workflows/claude-review.yaml
-        fork=$(git merge-base "origin/${BASE_REF}" HEAD)
-        if [[ "$DRY_RUN" != true ]] && git diff --quiet "$fork" HEAD -- "$workflow" \
-          && ! git diff --quiet "$fork" "origin/${BASE_REF}" -- "$workflow" \
-          && gh pr view "$PR" --json commits --jq '[.commits[].authors[].login]
-            | all(. == "renova-chan[bot]" or . == "renovate[bot]")' | grep -qx true
-        then
-          echo "Branch has an outdated $workflow; requesting a Renovate rebase"
-          body=$(gh pr view "$PR" --json body --jq .body)
-          unchecked='- [ ] <!-- rebase-check -->'
-          checked='- [x] <!-- rebase-check -->'
-          gh api --method PATCH "repos/{owner}/{repo}/pulls/$PR" --silent \
-            -f body="${body/"$unchecked"/"$checked"}"
-          exit 0
-        fi
-
-        patch_id=$(git diff "origin/${BASE_REF}...HEAD" | git patch-id --stable | cut -d' ' -f1)
-        echo "patch_id=$patch_id"
-        { echo "gate=true"; echo "patch_id=$patch_id"; } >> "$GITHUB_OUTPUT"
-
-        prior=""
-        if [[ "$ACTION" == synchronize ]]; then
-          prior=$(gh api --method GET --paginate "repos/{owner}/{repo}/issues/$PR/comments" --jq '
-            .[] | select(.user.login == "github-actions[bot]") | .body
-            | capture("<!-- claude-review (?<s>\\{[^}]*\\}) -->").s' | tail -n 1)
-        fi
-        echo "prior=${prior:-none}"
-        if [[ -n "$prior" ]] && jq -e --arg p "$patch_id" \
-          '.patch_id == $p and .verdict != "none"' <<< "$prior" >/dev/null
-        then
-          echo "Patch unchanged since the last review; reusing the verdict"
-          jq -c --arg sha "$HEAD_SHA" '{verdict, confidence, reviewed_sha: $sha}' <<< "$prior" \
-            | sed 's/^/reused=/' >> "$GITHUB_OUTPUT"
-        else
-          echo "review=true" >> "$GITHUB_OUTPUT"
-        fi
+      if: env.STATE == 'OPEN'
+      uses: ./.review-actions/.github/actions/claude-review-scope # zizmor: ignore[self-repository]
+      with:
+        pr: ${{ env.PR }}
+        event-action: ${{ github.event.action }}
+        dry-run: ${{ env.DRY_RUN }}
+        base-ref: ${{ env.BASE_REF }}
+        head-sha: ${{ env.HEAD_SHA }}
 
     - name: Setup flate
+      id: setup-flate
       if: steps.scope.outputs.review == 'true'
       uses: home-operations/flate/action@618e44b5785f81a16f64217f0323f0934d638580 # v0.8.2
       with:
         cache: true
 
     - name: Setup helm
+      id: setup-helm
       if: steps.scope.outputs.review == 'true'
       uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
       with:
         version: v4.3.3
 
     - name: Setup crane
+      id: setup-crane
       if: steps.scope.outputs.review == 'true'
       uses: imjasonh/setup-crane@feee3b6bb0d4c68370f256a4502498c9227e5c6b # v0.7
 
     - name: Setup pre-commit
+      id: setup-pre-commit
       if: steps.scope.outputs.review == 'true'
       run: pipx install pre-commit
 
@@ -155,6 +123,7 @@ jobs:
     # are passed explicitly and their blob hashes logged for retrospectives. PR events read them
     # from the base branch; manual runs read them from the dispatched branch.
     - name: Build instructions
+      id: instructions
       if: steps.scope.outputs.review == 'true'
       run: |-
         source="origin/${BASE_REF}"
@@ -214,77 +183,19 @@ jobs:
     - name: Apply verdict
       id: verdict
       if: ${{ !cancelled() && steps.scope.outputs.gate == 'true' }}
-      env:
-        OUTPUT: ${{ steps.claude.outputs.structured_output || steps.scope.outputs.reused }}
-        PATCH_ID: ${{ steps.scope.outputs.patch_id }}
-      run: |-
-        # Manual runs only print the gate's actions
-        gh() {
-          if [[ "$DRY_RUN" == true && "$1 $2" != "pr view" ]]; then
-            echo "dry run: gh $*"
-          else
-            command gh "$@"
-          fi
-        }
-        # Missing or unparsable output counts as blocked
-        field() { jq -r --arg k "$1" '.[$k] // ""' <<< "$OUTPUT" 2>/dev/null || true; }
-        verdict=$(field verdict)
-        confidence=$(field confidence)
-        reviewed=$(field reviewed_sha)
-        pr_json=$(gh pr view "$PR" --json headRefOid,labels)
-        head=$(jq -r .headRefOid <<< "$pr_json")
-        held=$(jq -r '[.labels[].name]
-          | map(select(. == "type/major" or . == "risk/high" or . == "status/hold"))
-          | length' <<< "$pr_json")
-        echo "verdict=${verdict:-none} confidence=${confidence:-none} reviewed=${reviewed:-none}"
-        echo "head=$head held_labels=$held"
-        marker=$(jq -nc --arg p "$PATCH_ID" --arg v "${verdict:-none}" \
-          --arg c "${confidence:-none}" '{patch_id: $p, verdict: $v, confidence: $c}')
-        {
-          echo "record<<EOF_RECORD"
-          echo "<!-- claude-review $marker -->"
-          echo "Claude review of patch \`$PATCH_ID\`: verdict ${verdict:-none}," \
-            "confidence ${confidence:-none}. Rebases that keep this patch reuse this verdict."
-          echo "EOF_RECORD"
-        } >> "$GITHUB_OUTPUT"
-
-        result="verdict ${verdict:-none}, confidence ${confidence:-none}"
-        if [[ "$verdict" == safe && "$confidence" == high && "$reviewed" == "$head" \
-          && "$held" == 0 ]]; then
-          # Concurrent merges into the base branch reset every open PR's merge state to UNKNOWN
-          # and fail in-flight merges, so the gate retries. It picks direct merge or auto-merge
-          # from the state it read: GitHub rejects auto-merge for an already-mergeable PR, and
-          # gh makes the same choice from its own, possibly UNKNOWN, read.
-          for attempt in {1..5}; do
-            for _ in {1..12}; do
-              state=$(gh pr view "$PR" --json mergeStateStatus --jq .mergeStateStatus)
-              [[ "$state" != UNKNOWN ]] && break
-              sleep 5
-            done
-            echo "attempt=$attempt merge_state=$state"
-            case "$state" in
-              CLEAN | HAS_HOOKS | UNSTABLE) mode=() ;;
-              DIRTY) result="$result, merge conflict" && break ;;
-              *) mode=(--auto) ;;
-            esac
-            if gh pr merge "$PR" "${mode[@]}" --squash --match-head-commit "$head"; then
-              if jq -e '[.labels[].name] | index("claude/needs-review")' <<< "$pr_json" \
-                >/dev/null; then
-                gh pr edit "$PR" --remove-label claude/needs-review
-              fi
-              exit 0
-            fi
-            sleep 10
-          done
-          [[ "$state" == DIRTY ]] || result="$result, merge failed"
-        fi
-
-        echo "needs review: $result"
-        gh pr edit "$PR" --add-label claude/needs-review
+      uses: ./.review-actions/.github/actions/claude-review-gate # zizmor: ignore[self-repository]
+      with:
+        pr: ${{ env.PR }}
+        dry-run: ${{ env.DRY_RUN }}
+        verdict: ${{ steps.claude.outputs.structured_output || steps.scope.outputs.reused }}
+        patch-id: ${{ steps.scope.outputs.patch-id }}
+        reviewed: ${{ steps.scope.outputs.review }}
+        skip-reason: ${{ steps.scope.outputs.skip-reason }}
+        steps: ${{ toJSON(steps) }}
 
     # Check scope reads the JSON marker to decide whether a rebase can reuse this verdict
     - name: Record review
-      if: ${{ !cancelled() && steps.scope.outputs.review == 'true' && env.DRY_RUN != 'true' }}
+      if: ${{ !cancelled() && steps.verdict.outputs.record != '' && env.DRY_RUN != 'true' }}
       uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
       with:
         header: claude-review
