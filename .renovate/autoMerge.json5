@@ -67,5 +67,13 @@
       matchPackageNames: ["/siderolabs/"],
       automerge: false,
     },
+    {
+      // Last so no rule above re-enables it. A group auto-merges only when every member does, so
+      // this also holds groups that mix tools with cluster files. The Claude review gate merges
+      // these instead.
+      description: "Never let Renovate merge cluster changes on its own",
+      matchFileNames: ["kubernetes/**"],
+      automerge: false,
+    },
   ],
 }
