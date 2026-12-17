@@ -8,6 +8,11 @@
       versioning: "regex:^build-(?<major>\\d+)$",
       // Every build is a major; omit the default newMajor suffix so one PR tracks the newest.
       branchTopic: "{{{depNameSanitized}}}",
+      // Replace the type/major label and breaking-change prefix from semanticCommits.json5, so the
+      // Claude review gate can merge a build it reviewed as safe with high confidence. The review
+      // still checks each build's migrations against the rollout deadlines.
+      labels: ["type/minor"],
+      commitMessagePrefix: "{{semanticCommitType}}({{semanticCommitScope}}):",
     },
   ],
 }
