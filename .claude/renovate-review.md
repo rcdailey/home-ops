@@ -40,6 +40,11 @@ the comment and return `blocked`.
      every key our HelmRelease sets still exists with the same meaning.
    - Images: `crane config` for the old and new tags; compare user, entrypoint, command, env,
      exposed ports, and volumes against how our manifests run the image.
+   - Rollout time: when the upgrade can delay readiness (startup migrations, a larger image, slower
+     startup), estimate the delay and compare it with every deadline on the rollout: the startup
+     probe budget, the HelmRelease `timeout` (Flux default 5m), and the Deployment's
+     `progressDeadlineSeconds` (default 600s). A deadline shorter than the delay makes Flux roll
+     back mid-upgrade; raising it is a required change.
 5. Read the PR's CI status with `gh pr checks`. A failing check caused by the upgrade is a breaking
    change. Auto-merge waits for required checks, so a failure unrelated to the upgrade does not
    change your verdict or confidence; mention it in one line.
