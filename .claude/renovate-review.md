@@ -88,6 +88,8 @@ verify, and name both in the comment.
   reverting its commit. Use a conventional message (`fix(<app>): ...`, `feat(<app>): ...`, or
   `refactor(<app>): ...`) and push to the PR branch. Never force push, rebase, or touch other
   branches.
+- The PR can be merged or closed while you review. Check its state right before pushing; once it is
+  no longer open, push nothing, name the change `main` needs, and return `blocked`.
 
 ## Comment
 
