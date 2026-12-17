@@ -90,7 +90,7 @@ verify, and name both in the comment.
   merge risk. If the repo can express it (env var, config file), apply it instead.
 - Run `pre-commit run --files <changed files>` and fix failures before committing.
 - Stage files by name (`git add <files>`); never `git add -A` or `git add .`, which would commit the
-  action's restored `.claude/` onto the PR branch.
+  workflow's untracked files (`.claude/`, `.review-actions/`) onto the PR branch.
 - Commit each required fix and each adopted feature separately, so the maintainer can drop one by
   reverting its commit. Use a conventional message (`fix(<app>): ...`, `feat(<app>): ...`, or
   `refactor(<app>): ...`) and push to the PR branch. Never force push, rebase, or touch other

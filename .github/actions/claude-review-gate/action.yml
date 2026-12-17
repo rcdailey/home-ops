@@ -1,0 +1,49 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-action.json
+name: Claude review gate
+description: >-
+  Auto-merges a PR only on a safe, high-confidence verdict for its exact head; labels every other
+  PR claude/needs-review and writes the review record.
+inputs:
+  pr:
+    description: PR number
+    required: true
+  dry-run:
+    description: true for manual test runs, which only print the gate's actions
+    required: true
+  verdict:
+    description: Verdict JSON from the review or reused from the last review; empty when none
+    required: false
+    default: ''
+  patch-id:
+    description: Stable patch ID of the PR's own changes
+    required: true
+  reviewed:
+    description: true when a review was expected to run in this job
+    required: false
+    default: ''
+  skip-reason:
+    description: Why Claude cannot review this branch
+    required: false
+    default: ''
+  steps:
+    description: toJSON(steps) of the calling job, to name failed steps
+    required: true
+outputs:
+  record:
+    description: Review record comment; empty when the job left the previous record in place
+    value: ${{ steps.gate.outputs.record }}
+runs:
+  using: composite
+  steps:
+  - id: gate
+    shell: bash
+    env:
+      PR: ${{ inputs.pr }}
+      DRY_RUN: ${{ inputs.dry-run }}
+      OUTPUT: ${{ inputs.verdict }}
+      PATCH_ID: ${{ inputs.patch-id }}
+      REVIEWED: ${{ inputs.reviewed }}
+      SKIP_REASON: ${{ inputs.skip-reason }}
+      STEPS: ${{ inputs.steps }}
+    run: ${{ github.action_path }}/gate.sh

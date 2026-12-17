@@ -1,0 +1,51 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-action.json
+name: Claude review scope
+description: >-
+  Decides whether the Claude review runs for a PR: skips it, reuses the verdict recorded for an
+  unchanged patch, requests a Renovate rebase, or names why Claude cannot review the branch.
+inputs:
+  pr:
+    description: PR number
+    required: true
+  event-action:
+    description: Triggering pull_request action; empty for manual runs
+    required: false
+    default: ''
+  dry-run:
+    description: true for manual test runs, which skip every PR mutation
+    required: true
+  base-ref:
+    description: PR base branch
+    required: true
+  head-sha:
+    description: PR head commit
+    required: true
+outputs:
+  gate:
+    description: true when the merge gate should run
+    value: ${{ steps.scope.outputs.gate }}
+  review:
+    description: true when Claude should review the patch
+    value: ${{ steps.scope.outputs.review }}
+  patch-id:
+    description: Stable patch ID of the PR's own changes
+    value: ${{ steps.scope.outputs.patch_id }}
+  reused:
+    description: Verdict JSON reused from the last review of the same patch
+    value: ${{ steps.scope.outputs.reused }}
+  skip-reason:
+    description: Why Claude cannot review this branch, for the review record
+    value: ${{ steps.scope.outputs.skip_reason }}
+runs:
+  using: composite
+  steps:
+  - id: scope
+    shell: bash
+    env:
+      PR: ${{ inputs.pr }}
+      ACTION: ${{ inputs.event-action }}
+      DRY_RUN: ${{ inputs.dry-run }}
+      BASE_REF: ${{ inputs.base-ref }}
+      HEAD_SHA: ${{ inputs.head-sha }}
+    run: ${{ github.action_path }}/scope.sh
