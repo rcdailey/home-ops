@@ -49,6 +49,8 @@ jobs:
       actions: read
       contents: write
       id-token: write
+      # Claude posts in-app follow-ups to the pinned follow-ups issue
+      issues: write
       pull-requests: write
     env:
       PR: ${{ github.event.pull_request.number || inputs.pr }}
@@ -150,6 +152,7 @@ jobs:
           PR NUMBER: ${{ env.PR }}
           HEAD SHA: ${{ env.HEAD_SHA }}
           RUN URL: ${{ env.RUN_URL }}
+          FOLLOW-UPS ISSUE: 1898
         claude_args: >-
           --model claude-opus-5-5
           --effort high
