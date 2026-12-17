@@ -23,7 +23,9 @@ the comment and return `blocked`.
 
 1. Identify every dependency the PR changes, its old and new versions, and its upstream source. For
    wrappers (container images repackaging an app, charts bundling an image), identify the inner
-   component and its version change too.
+   component and its version change too. For a grouped update, read the group's rule and comments in
+   `.renovate/`; a PR that leaves any member on a different version than the rule requires, or
+   updates only some members, is `blocked`.
 2. Profile repo usage: read every file that configures or consumes the dependency (HelmRelease
    values, ks.yaml, config files, dependent apps), plus comments explaining workarounds and
    `git log --oneline -n 10 -- <path>` for past fixes.
