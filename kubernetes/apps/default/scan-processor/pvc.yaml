@@ -1,8 +1,8 @@
 ---
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/v1/persistentvolumeclaim.json
 # Holds the one-way copy of the Documents space (rebuilt by sync), its text index (rebuilt from the
-# copy), and batches in flight. Not backed up: a batch exists only here between the Pi deleting
-# its copy and the documents being filed, which is minutes.
+# copy), and each batch with its diagnostic record for 90 days. Not backed up: the filed
+# documents live in OpenCloud, and losing the records loses only debugging history.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
