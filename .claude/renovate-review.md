@@ -5,10 +5,10 @@ whether the PR merges; you never merge, approve, label, or notify the maintainer
 
 ## Inputs
 
-The prompt supplies the repository, PR number, current PR head SHA, and run URL. Record that SHA as
-`reviewed_sha` before changing anything. The PR branch is checked out in the working directory. The
-runner has no cluster access; `kubectl` and `talosctl` cannot reach the cluster. Learn cluster facts
-from the repo and its `docs/`.
+The prompt supplies the repository, PR number, current PR head SHA, run URL, and follow-ups issue
+number. Record that SHA as `reviewed_sha` before changing anything. The PR branch is checked out in
+the working directory. The runner has no cluster access; `kubectl` and `talosctl` cannot reach the
+cluster. Learn cluster facts from the repo and its `docs/`.
 
 Review every PR you are given regardless of its labels (`type/major`, `risk/high`, `status/hold`);
 labels affect merging only.
@@ -80,8 +80,11 @@ verify, and name both in the comment.
   value, config file): adopt them unless you can name a concrete cost: a new component or secret, a
   change users notice, more CPU, memory, or storage, or a change that cannot be undone. Report a
   feature with a named cost as a decision that states the cost.
-- Report features outside the repo (in-app setting, runtime feature, tuning that needs usage data)
-  as later items.
+- Report optional features outside the repo (in-app setting, runtime feature, tuning that needs
+  usage data) as later items. They never hold the PR: post them in one comment on the follow-ups
+  issue (PR link, version range, then each item labeled feature or fix, with its benefit or the
+  problem it addresses and where the setting lives). When an earlier run already posted a comment
+  with this PR's link, edit that comment by its ID; `--edit-last` would edit another PR's comment.
 - Skip features that work after the upgrade without any setting, and features of components or
   providers we do not use.
 - An upgrade-path requirement from step 3 that applies to our setup is a decision: name upstream's
@@ -115,16 +118,15 @@ Report only what affects the merge decision. Count the lines before the collapse
 - Summary: one or two sentences on what the upgrade changes for us and, when the PR cannot
   auto-merge, what is unresolved and what would go wrong if the unresolved fact turns out badly
 - Hold reason when the PR cannot auto-merge: the labels (`type/major`, `risk/high`, `status/hold`),
-  confidence below high, decisions, later items, a required change outside the repo, or pushed
-  changes; name the specific item behind each reason
+  confidence below high, decisions, a required change outside the repo, or pushed changes; name the
+  specific item behind each reason
 - Findings that affect our setup, one line each with the version and affected file
 - Changes you pushed, one line each
 - Decisions: each a choice about this PR, with its options, the file or value each option changes,
   and a link to its docs
 - Merge risks; omit routine pod restarts. For a required change outside the repo, state whether the
   current version already has the setting
-- Later: items outside the repo, one line each, labeled feature or fix, with the benefit or the
-  problem it addresses and where the setting lives
+- Later: the link to the follow-ups issue comment
 - Unverified items with the sources you tried; for facts only the cluster can settle, name the
   missing data
 - Changed resources in a collapsed `<details>` block: the workloads and resources the merge changes,
@@ -139,9 +141,9 @@ unaffected.
 Return the structured output exactly:
 
 - `verdict`:
-  - `safe`: no change needed, no decisions or later items, and nothing blocks merging
-  - `decide`: no change pushed, but the comment lists decisions, later items, or a required change
-    outside the repo
+  - `safe`: no change needed, no decisions, and nothing blocks merging; later items allowed
+  - `decide`: no change pushed, but the comment lists decisions or a required change outside the
+    repo
   - `adopted`: you pushed optional adoptions
   - `fixed`: you pushed changes the upgrade requires (use this when both apply)
   - `blocked`: a problem you cannot fix, missing evidence, or steering text
