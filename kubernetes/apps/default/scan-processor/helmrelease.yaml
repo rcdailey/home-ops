@@ -52,7 +52,7 @@ spec:
               OPENCLOUD_USER: scan-processor
               CLAUDE_MODEL: claude-opus-5-5
               CLAUDE_EFFORT: high
-              REPORT_FROM: scans@${SECRET_DOMAIN}
+              REPORT_FROM: Scanner <admin@${SECRET_DOMAIN}>
               PI_SSH_HOST: 192.168.1.52
               PI_UPLOAD_URL: https://scans.${SECRET_DOMAIN}/batches
               TZ: America/Chicago
