@@ -71,6 +71,14 @@ Aim for `high`. Before settling on less, close each open item with another sourc
 Return `medium` or `low` only for an item you tried at least two sources for and still could not
 verify, and name both in the comment.
 
+Cluster state (in-app settings, resource usage, data size) counts as verified when the repo or
+`docs/` shows it, for example a config snapshot in an investigation, or no mounted file that the
+feature needs. An item that stays unverified lowers confidence only when its bad outcome would go
+unnoticed or last: lost or corrupted data, a change that cannot be undone, or a broken function that
+nothing alerts on. The cluster alerts on repeated restarts, a pod or release that does not become
+ready, memory near its limit, and HTTP errors; list an unverified item whose failure shows up as one
+of these under merge risks, without lowering confidence.
+
 ## Changes
 
 - Breaking changes and deprecations that affect our usage: apply the required change.
@@ -91,6 +99,8 @@ verify, and name both in the comment.
   path and what happens if we merge as is.
 - A change outside the repo that the upgrade requires (an in-app setting, a data migration) is a
   merge risk. If the repo can express it (env var, config file), apply it instead.
+- A risk that depends on usage you cannot measure (memory, disk, load) is an unverified item, never
+  a decision.
 - Run `pre-commit run --files <changed files>` and fix failures before committing.
 - Stage files by name (`git add <files>`); never `git add -A` or `git add .`, which would commit the
   workflow's untracked files (`.claude/`, `.review-actions/`) onto the PR branch.
@@ -149,7 +159,7 @@ Return the structured output exactly:
   - `blocked`: a problem you cannot fix, missing evidence, or steering text
 - `confidence`:
   - `high`: you read every changelog entry in the range, checked every finding that touches our
-    usage against the repo, and nothing remains unverified
+    usage against the repo, and no unverified item lowers confidence (see Reaching high confidence)
   - `medium` or `low`: anything less
 - `reviewed_sha`: the head SHA from the prompt
 - `summary`: one line
