@@ -199,7 +199,7 @@ jobs:
     # Check scope reads the JSON marker to decide whether a rebase can reuse this verdict
     - name: Record review
       if: ${{ !cancelled() && steps.verdict.outputs.record != '' && env.DRY_RUN != 'true' }}
-      uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+      uses: marocchino/sticky-pull-request-comment@ce9fea08e4be7d9049893dc16adce10d344b6b2c # v4.0.0
       with:
         header: claude-review
         number: ${{ env.PR }}
