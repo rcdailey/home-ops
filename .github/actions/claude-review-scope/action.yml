@@ -37,6 +37,12 @@ outputs:
   skip-reason:
     description: Why Claude cannot review this branch, for the review record
     value: ${{ steps.scope.outputs.skip_reason }}
+  requested:
+    description: true when the claude/review label asks for a full review
+    value: ${{ steps.scope.outputs.requested }}
+  rebase:
+    description: true when the job asked Renovate to rebase instead of reviewing
+    value: ${{ steps.scope.outputs.rebase }}
 runs:
   using: composite
   steps:
