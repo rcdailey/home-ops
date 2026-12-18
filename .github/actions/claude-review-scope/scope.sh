@@ -2,17 +2,26 @@
 set -euo pipefail
 
 workflow=.github/workflows/claude-review.yaml
+labels=$(gh pr view "$PR" --json labels --jq '[.labels[].name]')
+has_label() { jq -e --arg l "$1" 'index($l) != null' <<< "$labels" >/dev/null; }
+
+# The claude/review label asks for a full review. It stays on the PR until one runs, so the
+# synchronize event of a rebase this job requests still carries the request.
+requested=false
+if [[ "$ACTION" == labeled ]] || has_label claude/review; then
+  requested=true
+fi
+echo "requested=$requested" >> "$GITHUB_OUTPUT"
 
 # Renovate owns the lifecycle of PRs it auto-merges, so reviewing them changes nothing
-if [[ "$ACTION" != labeled && "$DRY_RUN" != true ]] \
+if [[ "$requested" != true && "$DRY_RUN" != true ]] \
   && grep -qF '**Automerge**: Enabled' <<< "$(gh pr view "$PR" --json body --jq .body)"; then
   echo "Renovate auto-merges this PR; skipping review"
   exit 0
 fi
 
 # A held PR waits for the maintainer's own revisit condition, so new reviews of it go unread
-if [[ "$ACTION" != labeled && "$DRY_RUN" != true ]] && [[ $(gh pr view "$PR" --json labels \
-  --jq '[.labels[].name] | index("status/hold") != null') == true ]]; then
+if [[ "$requested" != true && "$DRY_RUN" != true ]] && has_label status/hold; then
   echo "PR is on status/hold; skipping review"
   exit 0
 fi
@@ -38,6 +47,7 @@ if [[ "$DRY_RUN" != true ]] && ! git diff --quiet "origin/${BASE_REF}" HEAD -- "
     checked='- [x] <!-- rebase-check -->'
     gh api --method PATCH "repos/{owner}/{repo}/pulls/$PR" --silent \
       -f body="${body/"$unchecked"/"$checked"}"
+    echo "rebase=true" >> "$GITHUB_OUTPUT"
     exit 0
   else
     reason="the branch has an outdated \`$workflow\` and commits from other authors, so Renovate"
@@ -53,7 +63,7 @@ if [[ -n "$reason" ]]; then
 fi
 
 prior=""
-if [[ "$ACTION" == synchronize ]]; then
+if [[ "$ACTION" == synchronize && "$requested" != true ]]; then
   prior=$(gh api --method GET --paginate "repos/{owner}/{repo}/issues/$PR/comments" --jq '
     .[] | select(.user.login == "github-actions[bot]") | .body
     | capture("<!-- claude-review (?<s>\\{[^}]*\\}) -->").s' | tail -n 1)

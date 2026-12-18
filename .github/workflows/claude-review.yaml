@@ -205,6 +205,9 @@ jobs:
         number: ${{ env.PR }}
         message: ${{ steps.verdict.outputs.record }}
 
+    # A requested rebase keeps the label, so the review runs on Renovate's push instead
     - name: Remove review label
-      if: ${{ always() && github.event.action == 'labeled' }}
+      if: >-
+        ${{ always() && env.DRY_RUN != 'true' && steps.scope.outputs.rebase != 'true' &&
+        (github.event.action == 'labeled' || steps.scope.outputs.requested == 'true') }}
       run: gh pr edit "$PR" --remove-label claude/review
