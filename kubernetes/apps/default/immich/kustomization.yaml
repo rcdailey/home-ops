@@ -10,7 +10,6 @@ components:
 - ../../../components/nfs-offsite
 - ../../../components/valkey
 resources:
-- configmap.yaml
 - helmrelease.yaml
 - oidcclient.yaml
 - postgres-cluster.yaml
@@ -18,3 +17,9 @@ resources:
 - resourceclaimtemplate.yaml
 - externalsecret.yaml
 - servicemonitor.yaml
+configMapGenerator:
+- name: immich-configmap
+  envs:
+  - ./config/immich.env
+generatorOptions:
+  disableNameSuffixHash: true
