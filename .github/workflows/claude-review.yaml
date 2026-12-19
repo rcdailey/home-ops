@@ -47,6 +47,7 @@ jobs:
       cancel-in-progress: true
     permissions:
       actions: read
+      # The merge gate merges with the job token
       contents: write
       id-token: write
       # Claude posts in-app follow-ups to the pinned follow-ups issue
@@ -116,11 +117,6 @@ jobs:
       if: steps.scope.outputs.review == 'true'
       uses: imjasonh/setup-crane@feee3b6bb0d4c68370f256a4502498c9227e5c6b # v0.7
 
-    - name: Setup pre-commit
-      id: setup-pre-commit
-      if: steps.scope.outputs.review == 'true'
-      run: pipx install pre-commit
-
     # Claude Code's AGENTS.md loading is not visible in the transcript, so both instruction files
     # are passed explicitly and their blob hashes logged for retrospectives. PR events read them
     # from the base branch; manual runs read them from the dispatched branch.
@@ -159,16 +155,17 @@ jobs:
           --append-system-prompt-file ${{ runner.temp }}/instructions.md
           --json-schema '{"type":"object","additionalProperties":false,
           "required":["verdict","confidence","reviewed_sha","summary"],"properties":{
-          "verdict":{"enum":["safe","decide","adopted","fixed","blocked"]},
+          "verdict":{"enum":["safe","changes","decide","blocked"]},
           "confidence":{"enum":["high","medium","low"]},
           "reviewed_sha":{"type":"string"},"summary":{"type":"string"}}}'
-        # All tools are allowed: a command list cannot stop prompt injection, since file reads and
-        # PR comments alone can leak tokens. The merge gate below is the safety boundary.
+        # The review only reports, so it gets no file-editing tools. This is not a safety boundary:
+        # Bash can still write, and file reads and PR comments alone can leak tokens. The merge gate
+        # below is the safety boundary.
         settings: |
           {
             "showThinkingSummaries": true,
             "permissions": {
-              "allow": ["Bash", "Read", "Glob", "Grep", "Edit", "Write", "WebFetch", "WebSearch"]
+              "allow": ["Bash", "Read", "Glob", "Grep", "WebFetch", "WebSearch"]
             }
           }
 
