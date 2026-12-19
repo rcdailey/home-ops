@@ -18,15 +18,35 @@ spec:
       retries: 3
   values:
     kind: Deployment
+    resources:
+      requests:
+        cpu: 25m
     deschedulerPolicy:
+      metricsProviders:
+      - source: KubernetesMetrics
       profiles:
       - name: default
         pluginConfig:
         - name: DefaultEvictor
           args:
-            evictFailedBarePods: true
-            evictLocalStoragePods: true
-            evictSystemCriticalPods: true
+            podProtections:
+              defaultDisabled:
+              - FailedBarePods
+              - PodsWithLocalStorage
+              - SystemCriticalPods
+        # Real usage, not requests: refills a node that a rolling upgrade left empty
+        - name: LowNodeUtilization
+          args:
+            metricsUtilization:
+              source: KubernetesMetrics
+            thresholds:
+              cpu: 20
+              memory: 20
+              pods: 20
+            targetThresholds:
+              cpu: 50
+              memory: 50
+              pods: 50
         - name: RemoveFailedPods
           args:
             reasons:
@@ -45,10 +65,16 @@ spec:
             nodeAffinityType:
             - requiredDuringSchedulingIgnoredDuringExecution
         - name: RemovePodsViolatingNodeTaints
+          args:
+            # Cordon must not act as a drain; Cilium taints a node on every agent restart
+            excludedTaints:
+            - node.cilium.io/agent-not-ready
+            - node.kubernetes.io/unschedulable
         - name: RemovePodsViolatingTopologySpreadConstraint
         plugins:
           balance:
             enabled:
+            - LowNodeUtilization
             - RemovePodsViolatingTopologySpreadConstraint
           deschedule:
             enabled:
