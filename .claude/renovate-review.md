@@ -124,7 +124,8 @@ upstream PR numbers only in the sources block. Use short sentences in plain word
 Report only what affects the merge decision. Count the lines before the collapsed blocks: at most
 15. Move detail into the collapsed blocks to fit.
 
-- First line: verdict, confidence, version range, short head SHA
+- First line, exactly in this form:
+  `**<verdict>** · confidence **<confidence>** · <version range> · <short head SHA>`
 - Summary: one or two sentences on what the upgrade changes for us and, when the PR cannot
   auto-merge, what is unresolved and what would go wrong if the unresolved fact turns out badly
 - Hold reason when the PR cannot auto-merge: the labels (`type/major`, `risk/high`, `status/hold`),
