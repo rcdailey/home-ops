@@ -57,6 +57,11 @@ spec:
             env:
               IMMICH_LOG_FORMAT: json
               IMMICH_TELEMETRY_INCLUDE: all
+              IMMICH_CONFIG_OAUTH_CLIENT_SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: immich-oidc-credentials
+                    key: client_secret
             envFrom:
             - secretRef:
                 name: immich-secret
