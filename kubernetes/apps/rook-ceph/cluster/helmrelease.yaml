@@ -192,8 +192,16 @@ spec:
       # MGR: peaked at 928Mi with 1Gi limit (90% alert threshold)
       # MGR-sidecar: spiked to 93Mi of 100Mi default (only exists when mgr.count: 2)
       # OSD: observed using 1.7GB during backfill operations
+      # CPU requests sit at or above the 18-day peak (mon 165m, crash 1m, log collector 19m),
+      # except mgr (p95 61m, rare 729m spikes). Chart defaults (mon 1000m, 100m per collector)
+      # filled nodes enough that the osd-prepare job preempted application pods.
       resources:
+        mon:
+          requests:
+            cpu: 200m
         mgr:
+          requests:
+            cpu: 200m
           limits:
             memory: 2Gi
         mgr-sidecar:
@@ -202,6 +210,12 @@ spec:
         osd:
           limits:
             memory: 8Gi
+        crashcollector:
+          requests:
+            cpu: 10m
+        logcollector:
+          requests:
+            cpu: 10m
 
     # Storage classes configuration - using defaults
     cephBlockPools:
