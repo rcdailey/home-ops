@@ -105,6 +105,25 @@ class Array:
             text=True,
         )
 
+    def kill_job_during_move(self) -> None:
+        """Starts a real run and kills its container once the move starts, as a node loss would."""
+        job = self.start_job(DRY_RUN="false")
+        assert job.stdout
+        for line in job.stdout:
+            if json.loads(line)["event"] == "item_planned":
+                break
+        containers = subprocess.run(
+            ["docker", "ps", "--quiet", "--filter"]
+            + ["label=com.docker.compose.project=unbalanced-gather", "--filter"]
+            + ["label=com.docker.compose.service=gather"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.split()
+        subprocess.run(["docker", "kill", *containers], capture_output=True, check=True)
+        job.wait()
+        assert self.api().status() != gather.IDLE
+
     def mock(self, *args: str) -> str:
         result = self.compose("exec", "unbalanced", "mock", *args)
         assert result.returncode == 0, result.stderr
@@ -297,6 +316,8 @@ MOVE = {
     ],
 }
 SLOW = ["-X", "--bwlimit=1000"]
+# Unbalanced's opKind for a gather move.
+GATHER_MOVE = 6
 
 
 def item_files(layout: dict[str, dict[str, int]]) -> list[tuple[str, str, int]]:
@@ -347,6 +368,41 @@ def test_window_end_stops_and_next_run_resumes_on_saved_disk(array):
     after = item_files(seeded.layout())
     assert intact(before, after)
     assert {name for name, _, _ in after} == {"disk1"}
+
+
+def test_next_run_adopts_move_of_killed_run_and_finishes_item(array):
+    seeded = array(MOVE)
+    seeded.api().call("PUT", "/config/rsyncArgs", SLOW)
+    before = item_files(seeded.layout())
+    seeded.kill_job_during_move()
+
+    code, events = seeded.run(DRY_RUN="false")
+    assert code == 0, events
+    assert of(events, "operation_adopted")[0]["kind"] == GATHER_MOVE
+    assert of(events, "item_done")[0]["target"] == "/mnt/disk1"
+    assert not of(events, "item_planned") + of(events, "item_resumed")
+    after = item_files(seeded.layout())
+    assert intact(before, after)
+    assert {name for name, _, _ in after} == {"disk1"}
+
+
+def test_next_run_stops_adopted_move_at_window_end(array):
+    seeded = array(MOVE)
+    seeded.api().call("PUT", "/config/rsyncArgs", SLOW)
+    before = item_files(seeded.layout())
+    seeded.kill_job_during_move()
+
+    code, events = seeded.run(DRY_RUN="false", WINDOW_END=window_end(15))
+    assert code == 0, events
+    assert of(events, "operation_adopted"), events
+    assert of(events, "night_skipped")[0]["reason"] == "outside_window"
+    assert seeded.api().status() == gather.IDLE
+    assert intact(before, item_files(seeded.layout()))
+
+    code, events = seeded.run(DRY_RUN="false")
+    assert code == 0, events
+    assert of(events, "item_resumed")[0]["target"] == "/mnt/disk1"
+    assert of(events, "item_done")[0]["target"] == "/mnt/disk1"
 
 
 def test_saved_target_that_no_longer_fits_goes_to_manual_list(array):
