@@ -7,10 +7,16 @@ one item at a time, through the [Unbalanced][unbalanced] plugin on Nezuko. It ru
 
 ## How the job decides
 
-Each run checks that Unbalanced is the tested version (`EXPECTED_UNBALANCED_VERSION`), then skips
-the night when it starts outside the window, while a parity check runs, while Unbalanced is busy, or
-when Unbalanced's own dry-run setting is on. It adds `--no-partial` to Unbalanced's rsync arguments
-when missing.
+Each run checks that Unbalanced is the tested version (`EXPECTED_UNBALANCED_VERSION`). When
+Unbalanced is busy, the run adopts the running operation: it waits for it to end and stops it at
+04:00 (at once when the run starts later). The run then skips the night when the window has ended,
+while a parity check runs, or when Unbalanced's own dry-run setting is on. A dry run skips the night
+instead of adopting. The run adds `--no-partial` to Unbalanced's rsync arguments when missing.
+
+The job assumes it is Unbalanced's only client, so a running operation is one a dead pod left
+behind. The Job retries up to 3 times, so a pod lost to a node reboot or eviction is replaced and
+the new pod adopts its move. An operation you start in the web UI that runs into the window is
+adopted and stopped at 04:00 too.
 
 When no item is open, the job builds a queue: every Sonarr series and Radarr movie whose folder sits
 on two or more data disks. Airing shows come first, then ended shows, then movies; within each
@@ -47,6 +53,7 @@ Each event is one JSON log line. Find a night's events, or the manual list:
 | -------------------------------------- | -------------------------------------------------------- |
 | `night_started`, `night_finished`      | Run boundaries; `night_finished` counts open items       |
 | `night_skipped`                        | Run did nothing; `reason` says why                       |
+| `operation_adopted`                    | Run took over an operation left running by a dead pod    |
 | `queue_built`                          | Split items found                                        |
 | `item_planned`, `item_resumed`         | Target chosen or reused, with bytes to copy and warnings |
 | `item_done`, `item_stopped`            | Item on one disk; gather stopped at the window end       |

@@ -37,7 +37,8 @@ spec:
           concurrencyPolicy: Forbid
           successfulJobsHistory: 3
           failedJobsHistory: 3
-          backoffLimit: 0
+          # A replacement pod takes over the move a dead pod left running on Nezuko.
+          backoffLimit: 3
           # Backstop only: killing the pod leaves rsync running on Nezuko, so the job stops
           # Unbalanced itself at WINDOW_END.
           activeDeadlineSeconds: 12600

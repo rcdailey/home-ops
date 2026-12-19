@@ -225,6 +225,15 @@ class Unbalanced:
                 self.command("stop")
                 stopped = True
 
+    def finish(self, window_end: datetime, poll: float) -> None:
+        """Waits for the running operation to end, stopping it at the window end."""
+        stopped = False
+        while self.status() != IDLE:
+            if not stopped and datetime.now().astimezone() >= window_end:
+                self.command("stop")
+                stopped = True
+            time.sleep(poll)
+
     def wait_idle(self, poll: float) -> None:
         while self.status() != IDLE:
             time.sleep(poll)
@@ -420,11 +429,13 @@ class Run:
             raise RunFailed(
                 f"Unbalanced is {settings['version']}, tested with {self.config.expected_version}"
             )
+        if self.client.status() != IDLE:
+            if self.config.dry_run:
+                log("night_skipped", reason="unbalanced_busy")
+                return False
+            self.adopt_running_operation()
         if self.config.window_left() <= 0:
             log("night_skipped", reason="outside_window")
-            return False
-        if self.client.status() != IDLE:
-            log("night_skipped", reason="unbalanced_busy")
             return False
         storage = self.client.call("GET", "/storage")
         if storage["resync"]:
@@ -436,6 +447,21 @@ class Run:
         self.ensure_no_partial(settings["rsyncArgs"])
         self.disks = {d["path"]: d for d in storage["disks"] if d["type"] == "Data"}
         return True
+
+    def adopt_running_operation(self) -> None:
+        """Supervises an operation left running by an earlier run of the job, whose pod died.
+
+        The job is Unbalanced's only client, so any running operation is the job's own. Its result
+        needs no handling here: the item loop finds a finished item on its saved target, and resumes
+        a stopped one there.
+        """
+        operation = self.client.call("GET", "/state")["operation"] or {}
+        log(
+            "operation_adopted",
+            operation=operation.get("id"),
+            kind=operation.get("opKind"),
+        )
+        self.client.finish(self.config.window_end, self.config.poll_seconds)
 
     def ensure_no_partial(self, rsync_args: list[str]) -> None:
         if NO_PARTIAL in rsync_args:
