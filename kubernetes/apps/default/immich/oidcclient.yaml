@@ -20,5 +20,3 @@ spec:
   allowedUserGroups:
   - name: admins
   - name: users
-# Immich reads its OAuth settings only from its admin UI; paste the generated client secret there
-# whenever the operator regenerates it
