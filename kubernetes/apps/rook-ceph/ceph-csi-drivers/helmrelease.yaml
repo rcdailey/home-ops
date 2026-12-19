@@ -26,13 +26,41 @@ spec:
         imageSet:
           name: rook-csi-operator-image-set-configmap
 
+    # Older Rook versions wrote 250m plugin and 100m sidecar CPU requests into the Driver CRs;
+    # Rook no longer manages those fields. Observed peaks: rbd plugin 210m (p95 23m),
+    # cephfs plugin 22m, sidecars 12m.
     drivers:
       rbd:
         name: rook-ceph.rbd.csi.ceph.com
         snapshotPolicy: volumeSnapshot
+        nodePlugin:
+          resources: &nodePluginResources
+            plugin: &pluginResources
+              requests:
+                cpu: 50m
+                memory: 512Mi
+              limits:
+                memory: 1Gi
+            registrar: &sidecarResources
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 256Mi
+        controllerPlugin:
+          resources: &controllerPluginResources
+            plugin: *pluginResources
+            attacher: *sidecarResources
+            provisioner: *sidecarResources
+            resizer: *sidecarResources
+            snapshotter: *sidecarResources
       cephfs:
         name: rook-ceph.cephfs.csi.ceph.com
         snapshotPolicy: volumeGroupSnapshot
+        nodePlugin:
+          resources: *nodePluginResources
+        controllerPlugin:
+          resources: *controllerPluginResources
       nfs:
         enabled: false
       nvmeof:
