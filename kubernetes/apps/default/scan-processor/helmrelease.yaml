@@ -50,7 +50,7 @@ spec:
               # The Documents space; `$$` keeps Flux substitution from reading `$0...` as a variable.
               OPENCLOUD_SPACE_ID: 2f1ac301-f7ac-4ebe-91e2-2fea893da8d7$$021973fe-f01f-4e0e-a51b-7714d56a963c
               OPENCLOUD_USER: scan-processor
-              CLAUDE_MODEL: claude-opus-5-5
+              CLAUDE_MODEL: claude-opus-5-6
               CLAUDE_EFFORT: high
               REPORT_FROM: Scanner <admin@${SECRET_DOMAIN}>
               PI_SSH_HOST: 192.168.1.52
