@@ -32,13 +32,14 @@ spec:
           or max by (k8s_namespace_name, k8s_pod_name) (
             otel_k8s_pod_phase
           ) >= 5
-      for: 15m
+      # A single slow ghcr.io layer can hold an image pull for 25 minutes
+      for: 30m
       labels:
         severity: warning
       annotations:
         summary: >-
           Pod {{ $labels.k8s_namespace_name }}/{{ $labels.k8s_pod_name }} is not running
-        description: The pod has remained Pending or Unknown for 15 minutes
+        description: The pod has remained Pending or Unknown for 30 minutes
 
     - alert: ContainerNotReady
       expr: |
@@ -56,14 +57,15 @@ spec:
     - alert: DeploymentReplicasMismatch
       expr: |
         otel_k8s_deployment_desired != otel_k8s_deployment_available
-      for: 15m
+      # Matches PodNotReady: slow image pulls also leave replicas unavailable
+      for: 30m
       labels:
         severity: warning
       annotations:
         summary: >-
           Deployment {{ $labels.k8s_namespace_name }}/{{ $labels.k8s_deployment_name }}
           has unavailable replicas
-        description: Desired and available replica counts have differed for 15 minutes
+        description: Desired and available replica counts have differed for 30 minutes
 
   - name: kubernetes-resources
     interval: 30s
