@@ -243,8 +243,9 @@ names or host details; they live only in Bitwarden.
 
 ### Dependency upgrades
 
-Upgrade PRs labeled `status/hold` MUST NOT be merged or approved, even when named explicitly.
-Reviewing and analyzing them is allowed. List them as not merged with the reason `hold`.
+Skip upgrade PRs labeled `status/hold`, even when named explicitly: MUST NOT analyze, delegate,
+approve, or merge them. They do not count toward a batch limit. List them as skipped with the reason
+`hold`. Exception: the CI review workflow reviews every PR it is given.
 
 ### Conventional commits
 
