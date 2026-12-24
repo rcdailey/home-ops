@@ -57,6 +57,10 @@ Do not run this command unless the user explicitly requests it.
 - List resources explicitly, including `pvc.yaml` only when it has PVCs the Kopiur component does
   not own.
 - Put generated configuration files under `config/`.
+- Put partial-manifest patches in `patches/<kind>.yaml`, or `patches/<kind>-<purpose>.yaml` when one
+  kind has several, and reference them with `path`. Keep `target` in `kustomization.yaml` and short
+  JSON patches (`op:` lists) inline. Omit the `yaml-language-server` directive that AGENTS.md
+  otherwise requires; partial manifests fail schema validation.
 - Use `disableNameSuffixHash: true` only for cross-resource names such as Helm `valuesFrom` or a
   persistence reference.
 
