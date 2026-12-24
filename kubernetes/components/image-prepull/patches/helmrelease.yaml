@@ -1,0 +1,64 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: _
+spec:
+  upgrade:
+    # A single slow ghcr.io layer can hold an image pull for 25 minutes
+    timeout: 30m
+  values:
+    rawResources:
+      image-prepull:
+        suffix: image-prepull
+        manifest:
+          apiVersion: batch/v1
+          kind: Job
+          metadata:
+            annotations:
+              helm.sh/hook: pre-upgrade
+              helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+          spec:
+            template:
+              spec:
+                restartPolicy: Never
+                automountServiceAccountToken: false
+                securityContext:
+                  runAsUser: 1000
+                  runAsGroup: 1000
+                  runAsNonRoot: true
+                # Preferred, not required: the app may be scaled to zero
+                affinity:
+                  podAffinity:
+                    preferredDuringSchedulingIgnoredDuringExecution:
+                    - weight: 100
+                      podAffinityTerm:
+                        topologyKey: kubernetes.io/hostname
+                        labelSelector:
+                          matchLabels:
+                            app.kubernetes.io/instance: "{{ .Release.Name }}"
+                containers:
+                - name: prepull
+                  image: docker.io/library/busybox:1.38.0
+                  command: ["true"]
+                  resources:
+                    requests:
+                      cpu: 10m
+                      memory: 16Mi
+                    limits:
+                      memory: 32Mi
+                  securityContext:
+                    allowPrivilegeEscalation: false
+                    readOnlyRootFilesystem: true
+                    capabilities:
+                      drop: ["ALL"]
+                  volumeMounts:
+                  - name: image
+                    mountPath: /image
+                volumes:
+                - name: image
+                  image:
+                    reference: >-
+                      {{ with (index .Values.controllers .Release.Name).containers.app.image -}}
+                      {{ .repository }}:{{ .tag }}
+                      {{- end }}

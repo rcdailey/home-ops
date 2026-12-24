@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+---
+# Downloads an app's new image before a Helm upgrade stops the running pod, for app-template
+# releases that use the Recreate strategy. Helm waits for the hook Job, which mounts the new image
+# as a volume so that the kubelet pulls it, before it changes the Deployment. If the pull does not
+# finish, the upgrade fails and the old pod keeps running.
+#
+# Requires a controller named after the HelmRelease with a container named app; only that image is
+# pulled. Pod restarts that bypass Helm (Reloader, Keel) do not run the Job.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+- target:
+    group: helm.toolkit.fluxcd.io
+    kind: HelmRelease
+    # Skips releases that other components add, whose names still contain ${APP} at this point
+    name: "[a-z0-9-]+"
+  path: ./patches/helmrelease.yaml
