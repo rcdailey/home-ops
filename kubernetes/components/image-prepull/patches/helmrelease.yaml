@@ -18,6 +18,41 @@ spec:
             annotations:
               helm.sh/hook: pre-upgrade
               helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+              # The image list. app-template keeps each value's type, so a template cannot create
+              # volumes; each fixed volume below evaluates this list and picks one entry.
+              image-prepull.home-ops/images: |-
+                {{- $images := list -}}
+                {{- range .Values.controllers -}}
+                {{- $isDeployment := eq (default "deployment" .type) "deployment" -}}
+                {{- if and $isDeployment (eq (default "Recreate" .strategy) "Recreate") -}}
+                {{- range list .initContainers .containers -}}
+                {{- range . -}}
+                {{- $images = append $images .image -}}
+                {{- end -}}
+                {{- end -}}
+                {{- end -}}
+                {{- end -}}
+                {{- range .Values.persistence -}}
+                {{- if eq (default "" .type) "image" -}}
+                {{- $images = append $images .image -}}
+                {{- end -}}
+                {{- end -}}
+                {{- $refs := list -}}
+                {{- range $images -}}
+                {{- if kindIs "string" . -}}
+                {{- $refs = append $refs . -}}
+                {{- else -}}
+                {{- $spec := dict "rootContext" $ "imageSpec" . -}}
+                {{- $refs = append $refs (include "bjw-s.common.lib.imageSpecificationToImage" $spec) -}}
+                {{- end -}}
+                {{- end -}}
+                {{- $refs = uniq $refs -}}
+                {{- if not $refs -}}
+                {{- fail "image-prepull: no Deployment uses the Recreate strategy" -}}
+                {{- else if gt (len $refs) 4 -}}
+                {{- fail (printf "image-prepull: %d images, but only 4 volumes" (len $refs)) -}}
+                {{- end -}}
+                {{- join "," $refs -}}
           spec:
             template:
               spec:
@@ -53,12 +88,41 @@ spec:
                     capabilities:
                       drop: ["ALL"]
                   volumeMounts:
-                  - name: image
-                    mountPath: /image
+                  - name: image-0
+                    mountPath: /images/0
+                  - name: image-1
+                    mountPath: /images/1
+                  - name: image-2
+                    mountPath: /images/2
+                  - name: image-3
+                    mountPath: /images/3
+                # Volumes beyond the end of the list repeat earlier images
                 volumes:
-                - name: image
+                - name: image-0
                   image:
                     reference: >-
-                      {{ with (index .Values.controllers .Release.Name).containers.app.image -}}
-                      {{ .repository }}:{{ .tag }}
+                      {{ with (index .Values.rawResources "image-prepull").manifest.metadata -}}
+                      {{ $refs := tpl (index .annotations "image-prepull.home-ops/images") $ -}}
+                      {{ $refs = splitList "," $refs }}{{ index $refs (mod 0 (len $refs)) }}
+                      {{- end }}
+                - name: image-1
+                  image:
+                    reference: >-
+                      {{ with (index .Values.rawResources "image-prepull").manifest.metadata -}}
+                      {{ $refs := tpl (index .annotations "image-prepull.home-ops/images") $ -}}
+                      {{ $refs = splitList "," $refs }}{{ index $refs (mod 1 (len $refs)) }}
+                      {{- end }}
+                - name: image-2
+                  image:
+                    reference: >-
+                      {{ with (index .Values.rawResources "image-prepull").manifest.metadata -}}
+                      {{ $refs := tpl (index .annotations "image-prepull.home-ops/images") $ -}}
+                      {{ $refs = splitList "," $refs }}{{ index $refs (mod 2 (len $refs)) }}
+                      {{- end }}
+                - name: image-3
+                  image:
+                    reference: >-
+                      {{ with (index .Values.rawResources "image-prepull").manifest.metadata -}}
+                      {{ $refs := tpl (index .annotations "image-prepull.home-ops/images") $ -}}
+                      {{ $refs = splitList "," $refs }}{{ index $refs (mod 3 (len $refs)) }}
                       {{- end }}
