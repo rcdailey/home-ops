@@ -5,6 +5,7 @@ kind: Kustomization
 components:
 - ../../../components/cnpg
 - ../../../components/cnpg-backup
+- ../../../components/image-prepull
 - ../../../components/nfs-scaler
 - ../../../components/kopiur
 - ../../../components/nfs-offsite
