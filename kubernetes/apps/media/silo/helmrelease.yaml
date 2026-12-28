@@ -6,7 +6,7 @@ metadata:
   name: silo
 spec:
   interval: 1h
-  # Must exceed the 20-minute startup probe budget so Helm never rolls back mid-migration.
+  # Must exceed the main server's startup probe budget so Helm never rolls back mid-migration.
   timeout: 25m
   chartRef:
     kind: OCIRepository
@@ -69,6 +69,7 @@ spec:
               SILO_METRICS_LISTEN: 0.0.0.0:9091
               # Declares the sign-in plugin; Silo applies it at startup (config/silo.yaml).
               SILO_CONFIG_FILE: /etc/silo/silo.yaml
+              SILO_TRANSCODE_NODES_FILE: /etc/silo/transcode-nodes.yaml
               # The deployment document refuses a literal secret, so it reads this variable.
               OIDC_CLIENT_SECRET:
                 valueFrom:
@@ -86,8 +87,8 @@ spec:
                   httpGet:
                     path: /api/v1/health
                     port: 8080
-              # Database migrations run before the listener opens and can take up to 20 minutes
-              # on upgrades (SILO_MIGRATE_TIMEOUT).
+              # Before the listener opens, Silo backs up its database and then runs migrations, which
+              # can take up to 20 minutes on upgrades (SILO_MIGRATE_TIMEOUT).
               startup:
                 enabled: true
                 custom: true
@@ -95,8 +96,7 @@ spec:
                   httpGet:
                     path: /api/v1/health
                     port: 8080
-                  periodSeconds: 10
-                  failureThreshold: 120
+                  failureThreshold: 135
             resources:
               requests:
                 cpu: 500m
@@ -111,8 +111,88 @@ spec:
               capabilities:
                 drop: ["ALL"]
 
+      # Runs FFmpeg for the main server, which falls back to its own GPU when no node can take a job
+      transcode:
+        type: statefulset
+        replicas: 2
+        # Update both pods together. One at a time, two slow image pulls outlast the Helm upgrade
+        # timeout, and the main server restarts in the same upgrade anyway.
+        rollingUpdate:
+          maxUnavailable: 2
+        annotations:
+          reloader.stakater.com/auto: "true"
+        statefulset:
+          podManagementPolicy: Parallel
+          serviceName:
+            identifier: transcode
+        pod:
+          nodeSelector:
+            feature.node.kubernetes.io/custom-intel-gpu: "true"
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+          # The drain timeout plus the minute Silo needs to shut down afterward
+          terminationGracePeriodSeconds: 180
+          resourceClaims:
+          - name: gpu
+            resourceClaimTemplateName: silo-transcode
+        containers:
+          app:
+            image:
+              repository: ghcr.io/silo-server/silo-server
+              tag: build-3900@sha256:49ea2363706c061a0c88795022ea23d9ec14832b4b7581d549ccb4abeba9512a
+            command: ["silo"]
+            env:
+              TZ: America/Chicago
+              MODE: transcode
+              POD_NAME:
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.name
+              SILO_CORE_URL: http://silo.media:8080
+              SILO_NODE_KEY_FILE: /etc/silo/node-key
+              # Reads media through the main server instead of an NFS mount, so an Unraid drain never
+              # waits for these pods
+              SILO_NODE_SOURCE_ACCESS: core
+              # The default 10 minutes plus a slow image pull could outlast the Helm upgrade timeout
+              SILO_NODE_DRAIN_TIMEOUT: 2m
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: 8080
+              # A node listens only after the main server answers, so this must exceed the main
+              # server's startup budget
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: 8080
+                  failureThreshold: 150
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+              limits:
+                memory: 8Gi
+              claims:
+              - name: gpu
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+
     service:
-      app:
+      silo:
         controller: silo
         ports:
           http:
@@ -122,6 +202,14 @@ spec:
           # Unauthenticated; no route may expose it
           metrics:
             port: 9091
+      # Gives each transcode pod its own DNS name, which must resolve while the pod drains
+      transcode:
+        controller: transcode
+        clusterIP: None
+        publishNotReadyAddresses: true
+        ports:
+          http:
+            port: 8080
 
     serviceMonitor:
       app:
@@ -181,10 +269,29 @@ spec:
             - path: /etc/silo/silo.yaml
               subPath: silo.yaml
               readOnly: true
+            - path: /etc/silo/transcode-nodes.yaml
+              subPath: transcode-nodes.yaml
+              readOnly: true
+      transcode-keys:
+        type: secret
+        name: silo-transcode-keys
+        advancedMounts:
+          silo:
+            app:
+            - path: /etc/silo/transcode-keys
+              readOnly: true
+          transcode:
+            app:
+            - path: /etc/silo/node-key
+              subPathExpr: $(POD_NAME)
+              readOnly: true
       # Transcode output and prepared downloads
       tmp:
         type: emptyDir
         advancedMounts:
           silo:
+            app:
+            - path: /tmp
+          transcode:
             app:
             - path: /tmp

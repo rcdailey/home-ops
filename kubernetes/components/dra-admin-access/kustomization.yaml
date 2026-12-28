@@ -1,0 +1,13 @@
+---
+# yaml-language-server: $schema=https://www.schemastore.org/kustomization.json
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# Kubernetes refuses adminAccess in resource claims unless the namespace has this label.
+patches:
+- target:
+    kind: Namespace
+  patch: |-
+    - op: add
+      path: /metadata/labels
+      value:
+        resource.kubernetes.io/admin-access: "true"

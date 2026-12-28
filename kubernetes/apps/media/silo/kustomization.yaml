@@ -30,5 +30,6 @@ configMapGenerator:
 - name: silo-deployment
   files:
   - silo.yaml=./config/silo.yaml
+  - transcode-nodes.yaml=./config/transcode-nodes.yaml
 generatorOptions:
   disableNameSuffixHash: true
