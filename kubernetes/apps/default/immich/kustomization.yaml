@@ -15,7 +15,7 @@ resources:
 - oidcclient.yaml
 - postgres-cluster.yaml
 - pvc.yaml
-- resourceclaimtemplate.yaml
+- resourceclaim.yaml
 - externalsecret.yaml
 - servicemonitor.yaml
 configMapGenerator:

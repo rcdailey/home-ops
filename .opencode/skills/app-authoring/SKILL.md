@@ -111,5 +111,6 @@ creates this PVC; to resize it, patch the live PVC and then update `KOPIUR_CAPAC
 ## Optional patterns
 
 For Intel GPU DRA, follow the Immich machine-learning controller. Include its Flux dependency, node
-selector, ResourceClaimTemplate, pod resource claim, container claim, and OpenVINO device setting as
-one pattern; do not copy only part of it.
+selector, claim resource, pod resource claim, and container claim as one pattern; do not copy only
+part of it. Each claim reserves a whole GPU: use one ResourceClaim when an app's pods can share a
+GPU on one node, as Immich does, and a ResourceClaimTemplate when each pod needs its own.

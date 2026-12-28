@@ -48,7 +48,7 @@ spec:
             fsGroupChangePolicy: OnRootMismatch
           resourceClaims:
           - name: gpu
-            resourceClaimTemplateName: immich
+            resourceClaimName: immich
         containers:
           main:
             image:
@@ -92,7 +92,7 @@ spec:
             fsGroupChangePolicy: OnRootMismatch
           resourceClaims:
           - name: gpu
-            resourceClaimTemplateName: immich
+            resourceClaimName: immich
         containers:
           main:
             image:

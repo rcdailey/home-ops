@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/resource.k8s.io/resourceclaim_v1.json
+# One claim, not a template: a template reserves a separate GPU for each pod. Sharing it keeps the
+# server and machine-learning pods on the same node.
+apiVersion: resource.k8s.io/v1
+kind: ResourceClaim
+metadata:
+  name: immich
+spec:
+  devices:
+    requests:
+    - name: gpu
+      exactly:
+        deviceClassName: gpu.intel.com
