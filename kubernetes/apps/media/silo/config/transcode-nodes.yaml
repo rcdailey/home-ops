@@ -1,0 +1,12 @@
+---
+# Silo creates these transcode nodes at startup; entries must match the silo-transcode replicas.
+apiVersion: 1
+nodes:
+  silo-transcode-0:
+    url: http://silo-transcode-0.silo-transcode.media:8080
+    key:
+      fromFile: /etc/silo/transcode-keys/silo-transcode-0
+  silo-transcode-1:
+    url: http://silo-transcode-1.silo-transcode.media:8080
+    key:
+      fromFile: /etc/silo/transcode-keys/silo-transcode-1
