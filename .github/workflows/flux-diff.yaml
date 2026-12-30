@@ -42,13 +42,13 @@ jobs:
     - name: Checkout
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
-        fetch-depth: 0
         persist-credentials: false
 
     - name: Setup flate
       uses: home-operations/flate/action@90cd40f400e6c81eda8aaac2be9766e9181790fc # v0.8.3
       with:
-        base: ${{ env.DIFF_BASE }}
+        # Empty renders the whole repository; with a base, flate can miss unchanged dependencies
+        base: ""
         cache: true
 
     - name: Run flate test
