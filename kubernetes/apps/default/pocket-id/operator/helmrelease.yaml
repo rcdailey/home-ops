@@ -27,6 +27,11 @@ spec:
       serviceMonitor:
         enabled: true
 
+    # Drops operator permissions the instance below does not need
+    workloads:
+      persistentVolumeClaims: false
+      podDisruptionBudgets: false
+
     pocket-id-instance:
       instance:
         enabled: true
