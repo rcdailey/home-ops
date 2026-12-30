@@ -14,6 +14,8 @@ spec:
   callbackUrls:
   # The path carries the plugin installation ID, which Silo assigns at install time.
   - https://silo.${SECRET_DOMAIN}/api/v2/auth/oauth/*/callback
+  logoutCallbackUrls:
+  - https://silo.${SECRET_DOMAIN}/login
   # Silo creates an account for anyone Pocket ID lets through, so access is limited here.
   allowedUserGroups:
   - name: admins
