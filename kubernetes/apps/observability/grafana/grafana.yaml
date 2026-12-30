@@ -70,6 +70,9 @@ spec:
               value: https://auth.${SECRET_DOMAIN}/authorize
             - name: GF_AUTH_GENERIC_OAUTH_TOKEN_URL
               value: https://auth.${SECRET_DOMAIN}/api/oidc/token
+            # Without this, automatic login signs the user straight back in after sign-out
+            - name: GF_AUTH_GENERIC_OAUTH_SIGNOUT_REDIRECT_URL
+              value: https://auth.${SECRET_DOMAIN}/api/oidc/end-session?post_logout_redirect_uri=https://grafana.${SECRET_DOMAIN}
             - name: GF_AUTH_GENERIC_OAUTH_SCOPES
               value: openid email profile groups
             - name: GF_AUTH_GENERIC_OAUTH_EMAIL_ATTRIBUTE_PATH

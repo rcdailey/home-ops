@@ -11,6 +11,7 @@ plugins:
         client_id: silo
         client_secret:
           fromEnv: OIDC_CLIENT_SECRET
+        provider_logout: true
       display_name:
         value: Pocket ID
     auth_binding:

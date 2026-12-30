@@ -12,6 +12,9 @@ spec:
   launchUrl: https://grafana.${SECRET_DOMAIN}
   callbackUrls:
   - https://grafana.${SECRET_DOMAIN}/login/generic_oauth
+  # Must match post_logout_redirect_uri in grafana.yaml
+  logoutCallbackUrls:
+  - https://grafana.${SECRET_DOMAIN}
   allowedUserGroups:
   - name: admins
     namespace: default
