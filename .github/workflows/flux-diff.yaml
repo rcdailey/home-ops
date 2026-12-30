@@ -15,6 +15,9 @@ permissions:
   contents: read
 
 env:
+  # Checkout uses the PR's merge commit, whose first parent is the main it was merged onto. The
+  # default, main itself, may have moved on, and its newer commits then show up as reverted.
+  DIFF_BASE: HEAD~1
   FLATE_SUPPLY: .flate/cluster-secrets.yaml
 
 jobs:
@@ -45,6 +48,7 @@ jobs:
     - name: Setup flate
       uses: home-operations/flate/action@90cd40f400e6c81eda8aaac2be9766e9181790fc # v0.8.3
       with:
+        base: ${{ env.DIFF_BASE }}
         cache: true
 
     - name: Run flate test
@@ -62,13 +66,14 @@ jobs:
     - name: Checkout
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
-        # The flate action sets FLATE_BASE=main, which every flate command resolves
+        # The flate action sets FLATE_BASE, which every flate command resolves
         fetch-depth: 0
         persist-credentials: false
 
     - name: Setup flate
       uses: home-operations/flate/action@90cd40f400e6c81eda8aaac2be9766e9181790fc # v0.8.3
       with:
+        base: ${{ env.DIFF_BASE }}
         cache: true
 
     - name: Install pluto
@@ -114,6 +119,7 @@ jobs:
     - name: Setup flate
       uses: home-operations/flate/action@90cd40f400e6c81eda8aaac2be9766e9181790fc # v0.8.3
       with:
+        base: ${{ env.DIFF_BASE }}
         cache: true
 
     - name: Run flate diff
@@ -125,9 +131,11 @@ jobs:
           --strip-attr checksum/config \
           --strip-attr app.kubernetes.io/version \
           --strip-attr chart)
-        echo 'diff<<EOF' >> "$GITHUB_OUTPUT"
-        echo "$diff" >> "$GITHUB_OUTPUT"
-        echo 'EOF' >> "$GITHUB_OUTPUT"
+        {
+          echo 'diff<<EOF'
+          echo "$diff"
+          echo 'EOF'
+        } >> "$GITHUB_OUTPUT"
 
     - if: ${{ steps.diff.outputs.diff != '' }}
       name: Add Comment
