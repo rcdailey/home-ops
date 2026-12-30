@@ -35,7 +35,7 @@ disabled here. No upstream report tied mgr memory to volumes clones, so the issu
 
 ### Workaround
 
-Commit `2697f379` adds the `ceph-filesystem-snapshot` StorageClass (`backingSnapshot: "true"`) and
+Commit `402fc759` adds the `ceph-filesystem-snapshot` StorageClass (`backingSnapshot: "true"`) and
 patches the home-assistant SnapshotPolicy to stage on it as `ReadOnlyMany`. The staged PVC mounts
 the snapshot directly, so no clone runs. On 2026-11-03 the backup made no clone and staging took 53
 s. `ceph mgr fail` on 2026-11-02 moved the active mgr from b to a and released the memory.
@@ -96,8 +96,8 @@ data and the capture files (`phase1.tar.gz`) are tracker note #383873.
 
 ### Step 2 (csi clones)
 
-Commit `5deb9b5e` removes the SnapshotPolicy staging patch and sets `MODE: csi`,
-`TRIGGER_AT: "07:10"`. The StorageClass from `2697f379` stays.
+Commit `b56b2e36` removes the SnapshotPolicy staging patch and sets `MODE: csi`,
+`TRIGGER_AT: "07:10"`. The StorageClass from `402fc759` stays.
 
 | Date   | Clone  | Time (UTC)           | RssAnon before | RssAnon after | Change  |
 | ------ | ------ | -------------------- | -------------- | ------------- | ------- |
@@ -124,7 +124,7 @@ a new PID (3783381) and about 170 MiB RssAnon. Continuity with the earlier sampl
 The Talos upgrade was then suspended with the annotation `tuppr.home-operations.com/suspend=true`,
 but on Nov 10 it ran anyway and rebooted every node between 09:05 and 09:25 UTC. The annotation was
 gone afterwards; why is unknown. mgr-a came back on `nami` while the capture pod stayed pinned to
-`hanekawa`, so Nov 10 and 11 recorded no memory data. Commit `f92bf5a2` replaced the pin with pod
+`hanekawa`, so Nov 10 and 11 recorded no memory data. Commit `4ac2921a` replaced the pin with pod
 affinity to mgr-a. Nov 12 to 16 come from one process (PID 6122), which had already run one csi and
 one manual clone on Nov 11.
 
@@ -135,7 +135,7 @@ runs. This data and `phase2.tar.gz` are tracker note #385816.
 
 ## Current state
 
-- Step 2 is complete and posted. Commit `7c8de5ef` restored the workaround, so no clones run.
+- Step 2 is complete and posted. Commit `be3aa8d8` restored the workaround, so no clones run.
 - The capture app still samples mgr memory every minute; it runs no clones without a csi clone.
 - mgr-a keeps its grown memory (1,088 MiB on Nov 16) until it restarts or `ceph mgr fail` runs.
 
@@ -152,8 +152,8 @@ Unconfirmed. Each subvolume clone executed by the mgr `volumes` module leaves me
 
 ## Resolution
 
-Workaround only, in `2697f379`: stage the home-assistant backup from a read-only snapshot so no
-clone runs. Reverted for data collection in `5deb9b5e` and restored in `7c8de5ef`.
+Workaround only, in `402fc759`: stage the home-assistant backup from a read-only snapshot so no
+clone runs. Reverted for data collection in `b56b2e36` and restored in `be3aa8d8`.
 
 ## References
 

@@ -41,7 +41,7 @@ date        mgr-a (active)  mgr-b (standby)
   unknown.
 - Metric retention starts on 2026-09-06, which is about when mgr-a started. The exact start of the
   growth pattern cannot be determined; backward extrapolation suggests it starts with the process.
-- Commit `0e8fe8d9` records an earlier mgr at 97% of a 1Gi limit, so earlier pods likely showed the
+- Commit `a0416b25` records an earlier mgr at 97% of a 1Gi limit, so earlier pods likely showed the
   same pattern.
 
 ### Process internals
@@ -101,8 +101,8 @@ Flow:
 ### Upstream research
 
 - ceph-csi design: DeleteVolume always moves the image to trash and adds a `trash remove` task.
-  Maintainers state that tasks retrying while clones exist is expected behavior (ceph-csi #3593,
-  #3416).
+  Maintainers state that tasks retrying while clones exist is expected behavior
+  (ceph-csi #3593, #3416).
 - `rbd_support/task.py`: backoff is 30s times attempt count, capped at 300s. Failed tasks are never
   removed, and no retry limit exists.
 - No Ceph, ceph-csi, Rook, or VolSync source links task retries to mgr memory growth.
@@ -146,7 +146,7 @@ restores will add new tasks.
 - [ceph-csi RBD snapshot and clone design][csi-design]
 - [Ceph rbd_support task.py][rbd-task]
 - [Ceph tracker #68989: ceph-mgr memory leak in prometheus module][tracker-68989]
-- Commit `0e8fe8d9`: disabled RBD per-image stats for mgr memory pressure
+- Commit `a0416b25`: disabled RBD per-image stats for mgr memory pressure
 
 [csi-3593]: https://github.com/ceph/ceph-csi/issues/3593
 [csi-3416]: https://github.com/ceph/ceph-csi/issues/3416
