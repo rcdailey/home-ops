@@ -28,6 +28,12 @@ Chosen option: **NFS for incomplete downloads**, because it eliminates the root 
 Download speed decreased from local storage rates to ~56 MB/s over NFS, which is acceptable for
 usenet downloads that are not latency-sensitive.
 
+**Amended 2026-12-30:** SABnzbd reaches the incomplete folder through its `/media` mount, at
+`/media/.usenet/incomplete`. The original separate `/incomplete` mount failed with a stale file
+handle, probably after Unraid's mover moved the folder from the cache to the array, and new
+downloads failed until the path changed. Two separate mounts also count as different filesystems, so
+finished downloads were copied instead of renamed.
+
 ## Consequences
 
 - Good, because post-processing completes instantly (rename vs multi-minute copy)

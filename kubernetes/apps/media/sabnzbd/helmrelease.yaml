@@ -120,6 +120,9 @@ spec:
             app:
             - path: /config
 
+      # SABnzbd's download_dir (set in sabnzbd.ini on the config PVC) is /media/.usenet/incomplete.
+      # Do not mount that folder separately: Unraid's mover can replace it, which leaves a direct
+      # mount with a stale file handle.
       media:
         type: nfs
         server: 192.168.1.58
@@ -129,14 +132,6 @@ spec:
             app:
             - path: /media
 
-      incomplete:
-        type: nfs
-        server: 192.168.1.58
-        path: /mnt/user/media/.usenet/incomplete
-        advancedMounts:
-          sabnzbd:
-            app:
-            - path: /incomplete
       tmp:
         type: emptyDir
       logs:
