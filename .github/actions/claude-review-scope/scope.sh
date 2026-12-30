@@ -26,6 +26,9 @@ if [[ "$requested" != true && "$DRY_RUN" != true ]] && has_label status/hold; th
   exit 0
 fi
 
+# Other PRs merge while this job runs, and the Claude App compares against the current base branch
+git fetch --quiet origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+
 patch_id=$(git diff "origin/${BASE_REF}...HEAD" | git patch-id --stable | cut -d' ' -f1)
 echo "patch_id=$patch_id"
 

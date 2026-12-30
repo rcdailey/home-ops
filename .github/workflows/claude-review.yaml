@@ -74,23 +74,13 @@ jobs:
         fetch-depth: 0
         persist-credentials: false
 
-    # The scope and gate actions come from the base branch, so a PR cannot change its own gate;
-    # manual runs take them from the dispatched branch. The `$/` self-repository syntax would load
-    # them from the PR's commit, which any push to the branch can change without the workflows
-    # permission that editing this file needs.
-    - name: Checkout review actions
-      if: env.STATE == 'OPEN'
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || env.BASE_REF }}
-        path: .review-actions
-        sparse-checkout: .github/actions
-        persist-credentials: false
-
+    # `$/` loads actions from the commit this workflow runs from: the PR's merge commit, or the
+    # dispatched branch. A push to the PR branch can therefore change the gate, which grants nothing
+    # new: that push needs contents: write, which already allows merging.
     - name: Check scope
       id: scope
       if: env.STATE == 'OPEN'
-      uses: ./.review-actions/.github/actions/claude-review-scope # zizmor: ignore[self-repository]
+      uses: $/.github/actions/claude-review-scope
       with:
         pr: ${{ env.PR }}
         event-action: ${{ github.event.action }}
@@ -98,24 +88,10 @@ jobs:
         base-ref: ${{ env.BASE_REF }}
         head-sha: ${{ env.HEAD_SHA }}
 
-    - name: Setup flate
-      id: setup-flate
+    - name: Setup tools
+      id: setup-tools
       if: steps.scope.outputs.review == 'true'
-      uses: home-operations/flate/action@90cd40f400e6c81eda8aaac2be9766e9181790fc # v0.8.3
-      with:
-        cache: true
-
-    - name: Setup helm
-      id: setup-helm
-      if: steps.scope.outputs.review == 'true'
-      uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
-      with:
-        version: v4.3.3
-
-    - name: Setup crane
-      id: setup-crane
-      if: steps.scope.outputs.review == 'true'
-      uses: imjasonh/setup-crane@feee3b6bb0d4c68370f256a4502498c9227e5c6b # v0.7
+      uses: $/.github/actions/claude-review-tools
 
     # Claude Code's AGENTS.md loading is not visible in the transcript, so both instruction files
     # are passed explicitly and their blob hashes logged for retrospectives. PR events read them
@@ -178,19 +154,36 @@ jobs:
         EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
       run: jq -c '.[]' "$EXECUTION_FILE"
 
+    # A merge that changes this workflow after Check scope makes the Claude App skip the review.
+    # Checking again finds the branch outdated and requests the rebase that starts a new review.
+    - name: Recheck scope
+      id: recheck
+      if: >-
+        ${{ !cancelled() && steps.scope.outputs.review == 'true' &&
+        steps.claude.outputs.structured_output == '' }}
+      uses: $/.github/actions/claude-review-scope
+      with:
+        pr: ${{ env.PR }}
+        event-action: ${{ github.event.action }}
+        dry-run: ${{ env.DRY_RUN }}
+        base-ref: ${{ env.BASE_REF }}
+        head-sha: ${{ env.HEAD_SHA }}
+
     # Merge gate: auto-merge only a high-confidence safe verdict on the exact reviewed commit, and
     # never majors, high-risk, or held PRs. Everything else gets the claude/needs-review label.
     - name: Apply verdict
       id: verdict
-      if: ${{ !cancelled() && steps.scope.outputs.gate == 'true' }}
-      uses: ./.review-actions/.github/actions/claude-review-gate # zizmor: ignore[self-repository]
+      if: >-
+        ${{ !cancelled() && steps.scope.outputs.gate == 'true' &&
+        steps.recheck.outputs.rebase != 'true' }}
+      uses: $/.github/actions/claude-review-gate
       with:
         pr: ${{ env.PR }}
         dry-run: ${{ env.DRY_RUN }}
         verdict: ${{ steps.claude.outputs.structured_output || steps.scope.outputs.reused }}
         patch-id: ${{ steps.scope.outputs.patch-id }}
         reviewed: ${{ steps.scope.outputs.review }}
-        skip-reason: ${{ steps.scope.outputs.skip-reason }}
+        skip-reason: ${{ steps.recheck.outputs.skip-reason || steps.scope.outputs.skip-reason }}
         steps: ${{ toJSON(steps) }}
 
     # Check scope reads the JSON marker to decide whether a rebase can reuse this verdict
@@ -206,5 +199,6 @@ jobs:
     - name: Remove review label
       if: >-
         ${{ always() && env.DRY_RUN != 'true' && steps.scope.outputs.rebase != 'true' &&
+        steps.recheck.outputs.rebase != 'true' &&
         (github.event.action == 'labeled' || steps.scope.outputs.requested == 'true') }}
       run: gh pr edit "$PR" --remove-label claude/review
