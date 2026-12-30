@@ -12,9 +12,6 @@ spec:
     kind: OCIRepository
     name: rook-ceph-cluster
     namespace: rook-ceph
-  dependsOn:
-  - name: rook-ceph-operator
-    namespace: rook-ceph
   install:
     remediation:
       retries: -1
