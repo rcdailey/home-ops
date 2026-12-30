@@ -4,8 +4,12 @@ Every 30 seconds the main thread asks Nezuko for free space (statfs) through thi
 client. A stalled client blocks that call forever, so a separate thread exports the time of the
 last completed check plus the transport counters from this pod's own mountstats. The alert reads
 the age of the last success; the transport counters show what the connection did around a stall.
+
+Each check also reads the mount's top folder, because statfs can succeed on a stale mount. A stale
+file handle is still an answer from Nezuko, so it counts as completed and is reported separately.
 """
 
+import errno
 import json
 import os
 import sys
@@ -19,17 +23,29 @@ NODE = os.environ["K8S_NODE_NAME"]
 URL = os.environ["OTEL_EXPORTER_OTLP_ENDPOINT"].rstrip("/") + "/v1/metrics"
 START_NS = time.time_ns()
 
-state: dict[str, float | None] = {"last_success": None, "duration": None}
+state: dict[str, float | None] = {"last_success": None, "duration": None, "stale": None}
 lock = threading.Lock()
+
+
+def mount_is_stale():
+    try:
+        os.statvfs(MOUNT)
+        os.stat(MOUNT)
+    except OSError as err:
+        if err.errno != errno.ESTALE:
+            raise
+        return True
+    return False
 
 
 def check_loop():
     while True:
         started = time.monotonic()
-        os.statvfs(MOUNT)
+        stale = mount_is_stale()
         with lock:
             state["last_success"] = time.time()
             state["duration"] = time.monotonic() - started
+            state["stale"] = float(stale)
         time.sleep(INTERVAL)
 
 
@@ -82,12 +98,14 @@ def metrics():
     now_ns = time.time_ns()
     with lock:
         last_success, duration = state["last_success"], state["duration"]
+        stale = state["stale"]
     result = []
     if last_success is not None:
         result.append(
             gauge("nfs_check_last_success_timestamp_seconds", last_success, now_ns)
         )
         result.append(gauge("nfs_check_duration_seconds", duration, now_ns))
+        result.append(gauge("nfs_check_mount_stale", stale, now_ns))
     xprt = transport()
     if xprt is not None:
         result.append(gauge("nfs_check_transport_idle_seconds", xprt["idle"], now_ns))

@@ -204,6 +204,19 @@ spec:
           ./scripts/hops.sh node nfs {{ $labels.k8s_node_name }}; then see
           docs/investigations/2026-12-05-lucy-nfs-client-stall.md.
 
+    - alert: NfsMountStale
+      expr: max by (k8s_node_name) (nfs_check_mount_stale) == 1
+      for: 2m
+      labels:
+        severity: critical
+      annotations:
+        summary: "The media NFS mount on {{ $labels.k8s_node_name }} is stale"
+        description: >-
+          Nezuko no longer recognizes the media folder that the nfs-check pod on this node mounted.
+          Other pods that mounted media before the folder changed are probably broken too, on any
+          node. Delete each affected pod, including nfs-check; a container restart keeps the stale
+          mount. See docs/decisions/017-keep-unraid-mover-off-nfs-shares.md.
+
     - alert: NfsCheckMissing
       expr: |
         max by (k8s_node_name) (otel_k8s_node_condition{condition="Ready"}) == 1

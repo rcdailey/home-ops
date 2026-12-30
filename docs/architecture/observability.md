@@ -88,7 +88,8 @@ the interface documented by that workload:
 - The `nfs-check` DaemonSet pushes OTLP metrics from every node: the time of its last successful NFS
   free-space request to Nezuko and the node's NFS transport counters. It uses the node's shared NFS
   client, so it stalls with the apps on that node; `NfsClientStalled` alerts on the age of the last
-  success.
+  success. It also reads the top folder of its media mount, and `NfsMountStale` alerts when that
+  returns a stale file handle. It cannot see a stale mount of a subfolder or of another share.
 
 Each metric family has one acquisition path, per the Telemetry rules in `AGENTS.md`. A workload uses
 both paths only when the families differ, such as SDK request metrics and unique product metrics
