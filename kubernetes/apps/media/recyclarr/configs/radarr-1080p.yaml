@@ -26,7 +26,6 @@ radarr:
       # - 9d27d9d2181838f76dee150882bdc58c # Masters of Cinema
       # - db9b4c4b53d312a3ca5f1378f6440fc9 # Vinegar Syndrome
       # - 957d0f44b592285f26449575e8b1167e # Special Edition
-      # Uncomment the next line if you prefer WEBDL with IMAX Enhanced to other releases
       # - 9f6cbff8cfe4ebbc1bde14c7b7bec0de # IMAX Enhanced
 
       # Optional - uncomment any of the following if you want them added to your profile

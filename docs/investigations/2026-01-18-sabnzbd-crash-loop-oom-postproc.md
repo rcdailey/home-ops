@@ -77,17 +77,17 @@ When incomplete downloads are on emptyDir and complete directory is on NFS:
 
 ## Git History - Previous Fix Attempts
 
-| Commit    | Date       | Change                                          | Outcome           |
-|-----------|------------|-------------------------------------------------|-------------------|
-| `c1bbaeb` | 2026-01-18 | Disable probes entirely                         | Still crashes     |
-| `3385dea` | 2026-01-18 | Increase memory to 8Gi, enable liveness         | Probe timeout     |
-| `47ebb50` | 2026-01-15 | Increase memory request to prevent OOM          | Insufficient      |
-| `3f715a9` | 2026-01-15 | Temporarily disable liveness probe              | OOM still occurs  |
-| `d60bdec` | 2026-01-14 | Tune liveness probe for I/O-heavy operations    | Insufficient      |
-| `ae9b444` | 2026-01-14 | Simplify health probe configuration             | No improvement    |
-| `6e14879` | 2025-11-09 | Use emptyDir for incomplete (prevent probes)    | Created this issue|
-| `ca62e18` | 2025-10-07 | Enable SQLite WAL mode, increase memory to 6Gi  | Partial help      |
-| `143cec2` | 2025-09-21 | Increase resource limits and probe timeouts     | Insufficient      |
+| Commit    | Date       | Change                                         | Outcome            |
+| --------- | ---------- | ---------------------------------------------- | ------------------ |
+| `c1bbaeb` | 2026-01-18 | Disable probes entirely                        | Still crashes      |
+| `3385dea` | 2026-01-18 | Increase memory to 8Gi, enable liveness        | Probe timeout      |
+| `47ebb50` | 2026-01-15 | Increase memory request to prevent OOM         | Insufficient       |
+| `3f715a9` | 2026-01-15 | Temporarily disable liveness probe             | OOM still occurs   |
+| `d60bdec` | 2026-01-14 | Tune liveness probe for I/O-heavy operations   | Insufficient       |
+| `ae9b444` | 2026-01-14 | Simplify health probe configuration            | No improvement     |
+| `6e14879` | 2025-11-09 | Use emptyDir for incomplete (prevent probes)   | Created this issue |
+| `ca62e18` | 2025-10-07 | Enable SQLite WAL mode, increase memory to 6Gi | Partial help       |
+| `143cec2` | 2025-09-21 | Increase resource limits and probe timeouts    | Insufficient       |
 
 **Key insight:** The switch to emptyDir for incomplete downloads (`6e14879`) solved one problem
 (probe failures during NFS downloads) but created this cross-filesystem copy issue.
@@ -252,31 +252,6 @@ kubectl run sab-check --rm -it --restart=Never --image=busybox -n media \
 kubectl run sab-check --rm -it --restart=Never --image=busybox -n media \
   --overrides='{"spec":{"volumes":[{"name":"media","nfs":{"server":"192.168.1.58","path":"/mnt/user/media"}}],"containers":[{"name":"check","image":"busybox","command":["sh","-c","find /media/.usenet/complete -type d -name \"_UNPACK_*\" | wc -l"],"volumeMounts":[{"name":"media","mountPath":"/media"}]}]}}'
 ```
-
-## Failed Downloads Requiring Re-grab
-
-Downloads that were stuck in the crash loop and need to be re-requested from Radarr/Sonarr:
-
-**movies4k:**
-
-- (name removed)
-- (name removed)
-- (name removed)
-- (name removed)
-- (name removed)
-- (name removed)
-
-**movies:**
-
-- (name removed)
-- (name removed)
-- (name removed)
-- (name removed)
-- (name removed)
-
-**anime:**
-
-- (name removed)
 
 ## Upstream Recommendations
 

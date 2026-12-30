@@ -47,6 +47,20 @@ print Secret data or container env values.
 The `hops` skill owns the bounded mutation exceptions for ephemeral debug pods and Flux
 suspend/resume. Those exceptions do not permit unrelated cluster mutations.
 
+### Public Content
+
+This repository is public. Files, commit messages, branches, and PRs MUST describe infrastructure
+only.
+
+- **NEVER name external content sources, or the providers and accounts used with them** - State the
+  role instead; put a required configuration value in Infisical.
+- **NEVER identify specific media** - No titles, file names, library contents, or viewing activity.
+  Use a neutral description such as "a 60 GB file". Only application configuration that cannot work
+  without a title may contain one.
+- **Tooling and notes that need such details belong in `~/code/home-ops-private`** - Look there when
+  a script is missing here. Its `blocked-terms.txt` drives the `private-terms-check` hook; add newly
+  discovered terms there, never here.
+
 ### Storage, Volumes, and Resource Patterns
 
 - **RWO volumes MUST use strategy: Recreate** - RollingUpdate causes Multi-Attach errors during pod

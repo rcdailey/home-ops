@@ -26,6 +26,13 @@ repos:
     language: script
     types: [text]
     description: Prevents committing real domain name - use secret manager or redact
+  - id: private-terms-check
+    name: Private Terms Check
+    entry: scripts/pre-commit/private-terms-check.sh
+    language: script
+    types: [text]
+    stages: [pre-commit, commit-msg]
+    description: Rejects terms listed in the private companion repository
 
 - repo: https://github.com/google/yamlfmt
   rev: v0.21.0

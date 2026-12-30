@@ -1,7 +1,8 @@
 ---
 # Nezuko's 14 data disks (free space, serials, power-on hours) and the 20 most scattered airing
 # shows, as measured on 2026-12-06 and 2026-12-08. Each disk's share of a show is one synthetic
-# season folder; 0.2 marks a disk that held only a near-empty folder. Uses about 7GiB of RAM.
+# season folder; 0.2 marks a disk that held only a near-empty folder. Folder names are placeholders
+# that keep the punctuation of the originals. Uses about 7GiB of RAM.
 ages_read: 2026-12-08
 disks:
   disk1: {serial: ST14000NM001G-2KJ103_ZTM0EX11, hours: 37090, free: 6114}
@@ -73,7 +74,7 @@ items:
     disk12: {Season 12: 83}
     disk13: {Season 13: 49}
     disk14: {Season 14: 80}
-- folder: media/anime/Airing Anime 02 (2002)
+- folder: media/anime/Airing Anime 02 With a Much Longer Folder Name (2002)
   instance: sonarr-anime
   status: continuing
   parts:

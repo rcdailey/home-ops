@@ -6,17 +6,17 @@
 ## Summary
 
 The living room Shield stalled repeatedly while playing a 4K stream in Plex and Silo, and once more
-after switching to another stream. The stalls overlapped a SABnzbd download of about 470 Mbps on hanekawa,
-the node that also runs Silo. Switch ports where 10 GbE traffic steps down to slower links dropped
-packets during playback. Nezuko now uses CUBIC instead of BBR, and SABnzbd has a lower speed limit.
-No controlled test proved that the drops caused the stalls.
+after switching to another stream. The stalls overlapped a SABnzbd download of about 470 Mbps on
+hanekawa, the node that also runs Silo. Switch ports where 10 GbE traffic steps down to slower links
+dropped packets during playback. Nezuko now uses CUBIC instead of BBR, and SABnzbd has a lower speed
+limit. No controlled test proved that the drops caused the stalls.
 
 ## Symptoms
 
-- A stream (4K HEVC Dolby Vision, about 25 Mbps) stalled repeatedly on the living room Shield
-  in Plex, then in Silo. A second stream started afterward stalled once, then played normally.
+- A 4K HEVC Dolby Vision stream (about 25 Mbps) stalled repeatedly on the living room Shield in
+  Plex, then in Silo. A second stream started afterward stalled once, then played normally.
 - The user reported the stalls at about 18:38 CST as happening within the previous 20 minutes. Plex
-  last saved progress at 18:34:39, about 4 minutes in.
+  last saved progress for the first stream at 18:34:39, about 4 minutes in.
 - The UniFi port panel for the Shield's port showed a 24h anomaly score of 0 and "Excellent" in
   every category.
 
@@ -88,9 +88,10 @@ minutes between 18:30 and 18:40. Marin hosts Plex.
 
 ### Controlled playback check
 
-At 20:37 the user replayed the first stream on the Shield, this time through Silo. Over about 5.5 minutes,
-port 10 dropped 665 packets out of about 336,000 sent (about 0.2%), and playback did not stall. Silo
-sent 2 to 19 Mbps during the check. Port 10 drops alone did not cause visible stalls at this rate.
+At 20:37 the user replayed the first stream on the Shield, this time in Silo. Over about 5.5
+minutes, port 10 dropped 665 packets out of about 336,000 sent (about 0.2%), and playback did not
+stall. Silo sent 2 to 19 Mbps during the check. Port 10 drops alone did not cause visible stalls at
+this rate.
 
 ### Switch buffer
 

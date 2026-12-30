@@ -8,7 +8,7 @@
 At about 09:53 UTC on 2026-12-05, the kernel NFS client on lucy stopped completing requests to
 Nezuko and never recovered. OpenCloud, which keeps all of its state on NFS, returned HTTP 500 for
 more than a day before the user noticed; no alert fired. The stall began while SABnzbd on nami ran a
-23-minute NFSv4.2 server-side copy of a movie owned by radarr-4k, which runs on lucy. A reboot of
+23-minute NFSv4.2 server-side copy of a file owned by radarr-4k, which runs on lucy. A reboot of
 lucy restored service. A controlled reproduction of a similar copy slowed lucy but did not stall it,
 so the trigger and the kernel defect remain unknown.
 
@@ -110,7 +110,7 @@ through shfs, Unraid's FUSE user-share filesystem.
 
 ### Trigger lead: SABnzbd server-side copy
 
-- At 09:24 UTC radarr-4k sent a large file to SABnzbd on nami. Download writes ran
+- At 09:24 UTC radarr-4k queued a large file in SABnzbd on nami. Writes to the incomplete folder ran
   until 09:47:12. At 09:47:13 the unpack finished and SABnzbd began moving the file from
   `/incomplete` (an NFS mount of `/mnt/user/media/.usenet/incomplete`) to `/media/.usenet/complete`
   (an NFS mount of `/mnt/user/media`). The move finished at 10:10:43, 23 minutes later.
@@ -127,11 +127,10 @@ through shfs, Unraid's FUSE user-share filesystem.
   ran between 2026-12-01 and 2026-12-05 09:00, and lucy's operation rate never fell below 1 per
   second in any hour. `node_procs_blocked` above 4 on Nezuko is also routine.
 - SABnzbd move durations from 2026-12-01 to 2026-12-05 were almost all under 4 minutes. The longest
-  others were two files (7.5 and 10 minutes)
-  owned by radarr on nami, the same node as SABnzbd. The largest file (23 minutes) was the longest, and
-  the only long copy whose owning app ran on another node (radarr-4k on lucy). radarr-4k's
-  per-minute activity during the move is logged only at debug level, so the logs cannot show which
-  paths it touched.
+  others took 7.5 and 10 minutes, both for files owned by radarr on nami, the same node as SABnzbd.
+  The 23-minute copy was the longest, and the only long copy whose owning app ran on another node
+  (radarr-4k on lucy). radarr-4k's per-minute activity during the move is logged only at debug
+  level, so the logs cannot show which paths it touched.
 
 ### NFS client metrics mislabel COPY
 
