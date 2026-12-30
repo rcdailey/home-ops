@@ -28,9 +28,8 @@ spec:
             fsGroupChangePolicy: "OnRootMismatch"
 
         initContainers:
-          # Gluetun VPN container provides secure torrent downloading through VPN provider
-          # Uses privileged mode for network namespace manipulation (required for VPN functionality)
-          # Port forwarding enabled for optimal peer connectivity
+          # Gluetun provides the VPN tunnel; VPN_SERVICE_PROVIDER comes from qbittorrent-secret.
+          # NET_ADMIN is required to manage the pod's network namespace.
           gluetun:
             image:
               repository: ghcr.io/qdm12/gluetun
@@ -38,7 +37,6 @@ spec:
             env:
               # Control server auth required in v3.41.0
               HTTP_CONTROL_SERVER_AUTH_DEFAULT_ROLE: '{"auth":"apikey","apikey":"$(GLUETUN_CONTROL_SERVER_API_KEY)"}'
-              VPN_SERVICE_PROVIDER: custom
               VPN_TYPE: wireguard
               VPN_PORT_FORWARDING: on
               VPN_PORT_FORWARDING_UP_COMMAND: "/scripts/port-forward-up.sh {{`{{PORT}}`}} {{`{{VPN_INTERFACE}}`}}"
@@ -52,7 +50,7 @@ spec:
             envFrom:
             - secretRef:
                 name: qbittorrent-secret
-            # Restart gluetun when VPN provider port forwarding dies. Two checks:
+            # Restart gluetun when VPN port forwarding dies. Two checks:
             # 1. Port file has a non-zero value (catches NAT-PMP renewal bug where
             #    gluetun clears the file and never recovers)
             # 2. qBT is not "disconnected" (catches stale port file where NAT-PMP
