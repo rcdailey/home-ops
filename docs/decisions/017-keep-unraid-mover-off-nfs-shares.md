@@ -10,7 +10,8 @@
 Unraid's mover relocates files from the SSD cache to the array every night. A file or folder on a
 user share gets a different file ID when the disk that holds it changes, and an NFS client that
 still holds the old ID gets a stale file handle. SABnzbd mounted the incomplete downloads folder
-directly, and its new downloads failed until 2026-12-30, probably from 2026-12-24.
+directly, and its logs show new downloads failing every day from 2026-12-06 to 2026-12-30, although
+some succeeded.
 
 The `media` share began using the cache on 2026-12-06 so that downloads would not wake array drives.
 Mounting only the top folder of the share lowers the risk but does not remove it: the mover can also
