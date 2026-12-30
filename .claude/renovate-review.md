@@ -11,6 +11,12 @@ number. Record that SHA as `reviewed_sha`. The PR branch is checked out in the w
 The runner has no cluster access; `kubectl` and `talosctl` cannot reach the cluster. Learn cluster
 facts from the repo and its `docs/`.
 
+The runner denies language runtimes, package managers, build tools, `docker`, nested shells (`bash`,
+`sh`), `git config`, and `git -c`. One denied command rejects the whole Bash call. Process data with
+`jq`, `yq`, `awk`, `sed`, and `grep`; when a check needs to run code, read the source instead and
+say in the comment that the behavior was not reproduced. The Write and Edit tools cannot write
+outside the checkout; create and change scratch files under `/tmp` with Bash.
+
 Review every PR you are given regardless of its labels (`type/major`, `risk/high`, `status/hold`);
 labels affect merging only.
 
