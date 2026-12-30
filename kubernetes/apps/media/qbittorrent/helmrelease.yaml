@@ -47,6 +47,10 @@ spec:
               FIREWALL_OUTBOUND_SUBNETS: 10.42.0.0/16,10.43.0.0/16
               FIREWALL_VPN_INPUT_PORTS: ""
               BLOCK_IPV6: "on"
+              # Keeps gluetun's files owned by root. It would otherwise give them to UID 1000, and
+              # without the FOWNER capability it cannot change their mode on the next write.
+              PUID: 0
+              PGID: 0
             envFrom:
             - secretRef:
                 name: qbittorrent-secret
